@@ -2,10 +2,17 @@
 
 # Script by www.seguridadwireless.net (Optimizado y compatible con POSIX)
 
-FUNCIONES_VERSION=20261128
+# ==============================================================================
+# 1. INICIALIZACIÓN, VERSIÓN Y CONFIGURACIÓN DE COLORES EN TERMINAL
+# ==============================================================================
+# Define la versión interna de la librería y marca la marca de tiempo inicial
+# para calcular al final cuánto ha tardado todo el proceso de compilación.
+FUNCIONES_VERSION=20261130
 COMIENZO=${COMIENZO:-$(date +%s)}
 
-# Colores (con fallback seguro si no hay TTY)
+# Comprueba si la salida estándar (descriptor 1) es una terminal interactiva (TTY).
+# Si lo es, carga los códigos de color ANSI mediante tput; si se redirige a un
+# archivo de log o cron, deja las variables vacías para no ensuciar la salida.
 if [ -t 1 ]; then
     CIERRE=$(tput sgr0 2>/dev/null || true)
     ROJO=$(tput setaf 9 2>/dev/null || true)
@@ -24,13 +31,21 @@ else
     ROSA=""
 fi
 
-# Comprobación temprana de privilegios de superusuario
+# ==============================================================================
+# 2. VALIDACIÓN DE PRIVILEGIOS DE SUPERUSUARIO (ROOT)
+# ==============================================================================
+# Verifica que el UID efectivo sea 0 (root). Es imprescindible porque el script
+# instala paquetes en el sistema, modifica permisos y escribe en rutas de sistema.
 if [ "$(id -u)" -ne 0 ]; then
     printf '\n%sEste script debe ejecutarse como root.%s\n\n' "$ROJO" "$CIERRE"
     exit 1
 fi
 
-# Auto-detección de PRGNAM desde el nombre del script en ejecución si no está definido
+# ==============================================================================
+# 3. DETECCIÓN AUTOMÁTICA DEL NOMBRE DEL PAQUETE (PRGNAM)
+# ==============================================================================
+# Si el script invocador no definió PRGNAM previamente, lo extrae limpiamente
+# a partir del nombre del fichero en ejecución quitando el sufijo "_updater".
 if [ -z "$PRGNAM" ]; then
     _script_base="${0##*/}"
     case "$_script_base" in
@@ -40,28 +55,40 @@ if [ -z "$PRGNAM" ]; then
     unset _script_base
 fi
 
-# Variables globales
+# ==============================================================================
+# 4. LECTURA DE CONFIGURACIÓN DEL SISTEMA Y VARIABLES GLOBALES
+# ==============================================================================
+# Establece el número de compilación (BUILD), etiqueta (TAG) y directorio actual.
 BUILD=${BUILD:-1}
 TAG=${TAG:-wifislax}
 CWD=$(pwd)
 
-# Lectura limpia de configuración del sistema
+# Obtiene el nombre localizado de la carpeta "Escritorio" del usuario (ej. Desktop
+# o Escritorio) leyendo el estándar XDG user-dirs.dirs.
 USER_DIRS="${HOME}/.config/user-dirs.dirs"
 if [ -f "$USER_DIRS" ]; then
     ESCRITORIO=$(awk -F'"' '/^[[:space:]]*XDG_DESKTOP_DIR=/{val=$2} END{sub(/\/$/, "", val); n=split(val, a, "/"); print a[n]}' "$USER_DIRS")
 fi
 ESCRITORIO=${ESCRITORIO:-Desktop}
 
+# Detecta la versión instalada de Wifislax desde /etc/wifislax-version para saber
+# de qué rama del repositorio remoto descargar actualizaciones de scripts.
 WIFISLAX=$(awk 'NR==1{for(i=1;i<=NF;i++){if($i ~ /^[0-9]+(\.[0-9]+)*$/){print $i; exit}}}' /etc/wifislax-version 2>/dev/null || true)
 [ -z "$WIFISLAX" ] && WIFISLAX=$(awk -F'[ -]' 'NR==1{print $2}' /etc/wifislax-version 2>/dev/null || true)
 
+# Lee el formato de empaquetado deseado (xzm, txz o disable) desde el archivo
+# de configuración global, usando "xzm" por defecto si no está especificado.
 CONFIG="/etc/wifislax-updaters/wifislax-updaters.conf"
 if [ -z "$PACKAGETYPE" ] && [ -f "$CONFIG" ]; then
     PACKAGETYPE=$(awk -F'=' '/^[[:space:]]*PACKAGETYPE=/{sub(/#.*/, "", $2); gsub(/["'\''[:space:]]/, "", $2); print $2; exit}' "$CONFIG")
 fi
 PACKAGETYPE=${PACKAGETYPE:-xzm}
 
-# Variables de compilación e idioma
+# ==============================================================================
+# 5. ENTORNO DE COMPILACIÓN, IDIOMA Y CACHÉ DE COMPILADOR (CCACHE)
+# ==============================================================================
+# Configura compilación paralela usando todos los núcleos disponibles (-jN),
+# habilita Python 3 por defecto y normaliza el idioma del sistema a código ISO.
 export MAKEFLAGS="${MAKEFLAGS:--j$(nproc 2>/dev/null || echo 1)}"
 export PYTHON3=yes
 _lang_base="${LANG%%_*}"
@@ -71,7 +98,9 @@ case "$_lang_base" in
 esac
 unset _lang_base
 
-# Configuración automática de ccache si está disponible (en disco o Live persistente)
+# Si ccache está instalado, acelera futuras recompilaciones guardando objetos
+# intermedios. En modo Live sin persistencia (/mnt/live) solo se activa si el
+# usuario definió explícitamente una ruta CCACHE_DIR externa para no llenar la RAM.
 if command -v ccache >/dev/null 2>&1; then
     if [ ! -d /mnt/live ]; then
         export CCACHE_DIR="${CCACHE_DIR:-/var/cache/ccache}"
@@ -98,10 +127,15 @@ if command -v ccache >/dev/null 2>&1; then
     fi
 fi
 
-# Eliminamos posibles ficheros viejos de respaldo (~) de forma segura
+# Limpia ficheros temporales de respaldo generados por editores (*~).
 find /opt/wifislax-updaters -maxdepth 3 -type f -name '*~' -delete 2>/dev/null || true
 
-# Función de limpieza unificada (con protección contra rutas críticas y salida POSIX segura)
+# ==============================================================================
+# 6. GESTIÓN DE SEÑALES Y LIMPIEZA SEGURA AL SALIR (TRAPS)
+# ==============================================================================
+# Garantiza que al terminar el script (con éxito, error o Ctrl+C) se borre el
+# directorio temporal de compilación, bloqueando explícitamente rutas críticas
+# del sistema para evitar cualquier borrado accidental.
 f_exitmode() {
     _em_code=$?
     trap - EXIT
@@ -121,7 +155,10 @@ trap 'exit 130' INT
 trap 'exit 143' TERM
 trap 'exit 129' HUP
 
-# Función que muestra Presentación
+# ==============================================================================
+# 7. INTERFAZ VISUAL Y COMPROBACIÓN DE RED
+# ==============================================================================
+# Muestra el banner de cabecera del actualizador con una breve animación.
 f_presentacion() {
     clear
     printf '\n\n'
@@ -139,7 +176,8 @@ f_presentacion() {
     printf '\n'
 }
 
-# Comprobar conexión (usando petición HEAD con fallback a portal cautivo y ping)
+# Verifica la salida a Internet comprobando primero por HTTPS (Cloudflare),
+# luego por HTTP (portal cautivo de Firefox) y finalmente por ICMP ping.
 f_comprobarConexion() {
     if ! curl -sI --connect-timeout 3 https://1.1.1.1 >/dev/null 2>&1 && \
        ! curl -sI --connect-timeout 3 http://detectportal.firefox.com/success.txt >/dev/null 2>&1 && \
@@ -149,8 +187,13 @@ f_comprobarConexion() {
     fi
 }
 
-# Comprobación de updates para el script (descarga atómica, segura y sin bucles)
-# Nota: Invocar siempre como `f_comprobarUpdates "$@"` desde los scripts *_updater
+# ==============================================================================
+# 8. AUTO-ACTUALIZACIÓN DEL PROPIO SCRIPT UPDATER
+# ==============================================================================
+# Compara la fecha SCRIPT_VERSION local con la publicada en GitHub. Si existe
+# una versión más reciente, la descarga en un fichero .tmp, la sustituye de
+# forma atómica y re-ejecuta el script pasando _UPDATER_REEXEC=1 para evitar bucles.
+# Nota: Invocar siempre como `f_comprobarUpdates "$@"` desde los scripts *_updater.
 f_comprobarUpdates() {
     [ -z "$WIFISLAX" ] && return 0
     _cu_servidor_web="https://raw.githubusercontent.com/wifislax-ng/wifislax64-updaters/master/${WIFISLAX}"
@@ -205,7 +248,11 @@ f_comprobarUpdates() {
     esac
 }
 
-# Definimos arquitectura del sistema
+# ==============================================================================
+# 9. DETECCIÓN DE ARQUITECTURA Y FLAGS DE COMPILACIÓN
+# ==============================================================================
+# Configura ARCH, las opciones de optimización del compilador (SLKCFLAGS) y el
+# sufijo de librerías (LIBDIRSUFFIX="64" en x86_64) según el procesador.
 f_arquitectura() {
     ARCH="${1:-$(uname -m)}"
     case "$ARCH" in
@@ -230,7 +277,12 @@ f_arquitectura() {
     esac
 }
 
-# Helper interno para obtener el nombre completo del paquete instalado en Slackware
+# ==============================================================================
+# 10. HELPERS INTERNOS Y CONTROL DE VERSIONES INSTALADAS
+# ==============================================================================
+# Busca en la base de datos de paquetes de Slackware (/var/lib/pkgtools/packages)
+# el nombre completo del paquete instalado (nombre-version-arch-build) sin
+# confundirlo con subpaquetes que compartan prefijo (ej. python vs python-pip).
 _get_installed_pkg() {
     _gip_pkg_name="$1"
     _gip_prefix="${_gip_pkg_name}-"
@@ -253,7 +305,8 @@ _get_installed_pkg() {
     return 1
 }
 
-# Helper interno seguro para ejecutar comandos con argumentos en xterm o TTY actual
+# Ejecuta comandos en una ventana xterm nueva si hay entorno gráfico (DISPLAY),
+# o directamente en la consola actual si se trabaja en modo texto/SSH.
 _run_cmd() {
     _rc_script="$1"
     shift
@@ -264,7 +317,9 @@ _run_cmd() {
     fi
 }
 
-# Detecta la versión instalada en el sistema
+# Compara la versión instalada en el sistema con la versión remota disponible,
+# pide confirmación al usuario (ENTER) y, si es una recompilación de la misma
+# versión, incrementa automáticamente el número de BUILD.
 f_versionInstalada() {
     if [ -z "$VERSION" ]; then
         printf '\n%sError: No se pudo determinar la versión remota de %s%s%s.\n\n' "$ROJO" "$AMARILLO" "$PRGNAM" "$CIERRE"
@@ -309,7 +364,12 @@ f_versionInstalada() {
     COMIENZO=$(date +%s)
 }
 
-# Resolución de dependencias (priorizando registro de paquetes de Slackware)
+# ==============================================================================
+# 11. RESOLUCIÓN AUTOMÁTICA DE DEPENDENCIAS
+# ==============================================================================
+# Recorre la lista DEPENDENCIAS. Si alguna falta en el sistema, busca primero si
+# existe su propio *_updater en Wifislax; si no, la compila e instala desde
+# SlackBuilds (slapt-src) y guarda su paquete resultante en el escritorio.
 f_dependencias() {
     [ -z "$DEPENDENCIAS" ] && return 0
     printf '%sComprobando dependencias ...%s\n\n' "$ROSA" "$CIERRE"
@@ -380,7 +440,11 @@ f_dependencias() {
     done
 }
 
-# Elimina una versión anterior
+# ==============================================================================
+# 12. ELIMINACIÓN DE VERSIÓN ANTERIOR Y PREPARACIÓN DE ENTORNO TEMPORAL
+# ==============================================================================
+# Desinstala la versión previa del paquete usando removepkg para evitar
+# conflictos de archivos antes de instalar la nueva compilación.
 f_elimina() {
     if [ "$PRGNAM" = "xampp" ] && [ -x /opt/lampp/lampp ]; then
         /opt/lampp/lampp stop >/dev/null 2>&1 || true
@@ -393,7 +457,8 @@ f_elimina() {
     fi
 }
 
-# Crea el directorio temporal de trabajo
+# Crea la estructura temporal limpia ($TMP para compilar y $PKG como raíz falsa
+# de instalación) y sitúa el directorio de trabajo en $TMP.
 f_directorioTemporal() {
     TMP=${TMP:-/tmp/build/$PRGNAM}
     PKG="$TMP/package-$PRGNAM"
@@ -407,7 +472,8 @@ f_directorioTemporal() {
     cd "$TMP" || exit 1
 }
 
-# Hace strip al paquete (sin alterar el directorio actual del llamador)
+# Elimina símbolos de depuración de los binarios y librerías dentro de $PKG
+# para reducir el tamaño final del paquete sin cambiar el directorio actual.
 f_strip() {
     (
         cd "$PKG" || exit 1
@@ -415,11 +481,15 @@ f_strip() {
     )
 }
 
-# Descargar sources
+# ==============================================================================
+# 13. DESCARGA Y EXTRACCIÓN DEL CÓDIGO FUENTE
+# ==============================================================================
+# Descarga las fuentes mediante git clone (en color ROSA durante el proceso) o
+# mediante wget con reintentos, verificando que el archivo resultante no esté vacío.
 f_download() {
     case "$GESTOR" in
         git)
-            printf '\n%sClonando repositorio de %s (%s)...%s\n' "$CYAN" "$PRGNAM" "$DOWNLOAD" "$ROSA"
+            printf '\n%sClonando repositorio de %s ...%s\n' "$CYAN" "$PRGNAM" "$ROSA"
             if [ -n "$SOURCES" ]; then
                 rm -rf -- "$SOURCES"
                 if ! git clone --depth 1 --single-branch "$DOWNLOAD" "$SOURCES"; then
@@ -457,7 +527,8 @@ f_download() {
     esac
 }
 
-# Preparamos entorno limpiando carpetas previas extraídas para evitar colisiones
+# Descomprime el archivo descargado (tar, gz, xz, zst, zip o 7z) limpiando
+# previamente carpetas de extracciones anteriores en $TMP (salvo $PKG).
 f_descomprimir() {
     [ "$GESTOR" = "git" ] && return 0
 
@@ -508,7 +579,9 @@ f_descomprimir() {
     fi
 }
 
-# Entra al directorio de compilación soportando subrutas y comodines
+# Localiza y entra en la carpeta de código fuente extraída (soportando rutas
+# explícitas, comodines o autodetección si solo hay un directorio) y normaliza
+# sus propietarios y permisos a root:root.
 f_cd() {
     _cd_target=""
     if [ -n "$CD" ]; then
@@ -549,6 +622,11 @@ f_cd() {
     chmod -R u+rwX,go+rX,go-w .
 }
 
+# ==============================================================================
+# 14. EMPAQUETADO E INSTALACIÓN FINAL (.XZM, .TXZ O SOLO INSTALACIÓN)
+# ==============================================================================
+# Determina la categoría del script (según su carpeta en /opt/wifislax-updaters)
+# y crea el directorio de destino en el escritorio para guardar el paquete.
 f_categoria() {
     cd "$TMP" || return 1
     _cat_ruta_updater=$(find /opt/wifislax-updaters -maxdepth 3 -type f -name "${PRGNAM}_updater" 2>/dev/null | head -n 1)
@@ -561,6 +639,8 @@ f_categoria() {
     mkdir -p "$_cat_out_dir"
 }
 
+# Empaqueta el contenido de $PKG en un módulo SquashFS (.xzm) para Wifislax
+# y lo activa/inyecta directamente en la raíz del sistema con xzm2dir.
 f_xzm() {
     printf '\n%sCreando e instalando módulo %sxzm ...%s\n' "$VERDE" "$AMARILLO" "$CIERRE"
     sleep 1
@@ -580,6 +660,9 @@ f_xzm() {
     xzm2dir "$_xzm_destino" / || exit 1
 }
 
+# Genera un paquete estándar de Slackware (.txz) mediante makepkg, descargando
+# su descripción oficial (slack-desc) desde SlackBuilds.org si está disponible,
+# y lo instala con installpkg.
 f_txz() {
     printf '\n%sCreando e instalando paquete %stxz ...%s\n' "$VERDE" "$AMARILLO" "$CIERRE"
     sleep 1
@@ -631,6 +714,8 @@ f_txz() {
     installpkg "$_txz_destino" || exit 1
 }
 
+# Modo de solo instalación (PACKAGETYPE=disable): crea un .txz temporal en /tmp,
+# lo instala en el sistema y elimina inmediatamente el fichero del paquete.
 f_disable() {
     printf '\n%sInstalando ...%s\n' "$VERDE" "$CIERRE"
     sleep 1
@@ -649,7 +734,11 @@ f_disable() {
     rm -f -- "$_dis_tmp_pkg"
 }
 
-# Creamos paquete, instalamos y salimos
+# ==============================================================================
+# 15. TAREAS FINALES, ACTUALIZACIÓN DE CACHÉS Y RESUMEN DE TIEMPO
+# ==============================================================================
+# Ejecuta el empaquetado correspondiente, actualiza las cachés del escritorio/sistema
+# (cacheupdater), muestra el tiempo total invertido (HH:MM:SS) y cierra con éxito.
 f_tareasFinales() {
     case "$PACKAGETYPE" in
         xzm) f_xzm ;;
