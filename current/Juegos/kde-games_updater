@@ -23,10 +23,10 @@ ELGRANARCHIVO=$(curl -fsSL "$WEB/slackware${LIBDIRSUFFIX}/PACKAGES.TXT") || exit
 ELPACK=$(printf '%s\n' "$ELGRANARCHIVO" | grep -i game -B5 | grep "PACKAGE NAME:" | awk '{print $3}' | grep -viE 'kanagram|khangman|xgames|bsd-games|kig|nethack')
 LOSEXTRAS=$(printf '%s\n' "$ELGRANARCHIVO" | grep "PACKAGE NAME:" | grep -E '(libkmahjongg|kmines)' | awk '{print $3}')
 LOSGRANDESJUEGOS=$(printf "%s\n%s\n" "$ELPACK" "$LOSEXTRAS" | grep -v '^$' | sort -u)
-VERSION=$(printf '%s\n' "$ELGRANARCHIVO" | grep -E '^PACKAGE NAME:  libplasma-[0-9]' | head -n 1 | sed -E 's/.*libplasma-([0-9.]+)-.*/\1/')
+VERSION=$(printf '%s\n' "$LOSGRANDESJUEGOS" | grep -E '^kmines-[0-9]' | head -n 1 | sed -E 's/^kmines-([0-9.]+)-.*/\1/')
 }
 
-# Comprobamos version instalada usando un paquete real de la suite (kmines o libkmahjongg)
+# Comprobamos version instalada usando el paquete kmines (o libkmahjongg como respaldo)
 # ya que dir2xzm -n no crea un registro global "kde-games"
 F_versionInstalada() {
 	if [ -z "$VERSION" ]; then
@@ -39,10 +39,9 @@ F_versionInstalada() {
 		INSTALADA="NO INSTALADA"
 		VERSIONLOCAL="$INSTALADA"
 	else
-		_vi_name="${_vi_pkg_full%-*-*-*}"
-		_vi_rest="${_vi_pkg_full#"${_vi_name}-"}"
-		_vi_sin_build="${_vi_rest%-*}"
-		INSTALADA="${_vi_sin_build%-*}"
+		_vi_sin_build="${_vi_pkg_full%-*}"
+		_vi_sin_arch="${_vi_sin_build%-*}"
+		INSTALADA="${_vi_sin_arch##*-}"
 		VERSIONLOCAL="${PRGNAM}-${INSTALADA}"
 	fi
 
