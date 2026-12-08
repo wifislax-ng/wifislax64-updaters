@@ -2,7 +2,7 @@
 
 # Script by www.seguridadwireless.net
 
-SCRIPT_VERSION=20261127
+SCRIPT_VERSION=20261208
 
 ############################################################
 ## Funciones comunes. Su nombre empieza por f_ ##
@@ -19,11 +19,41 @@ F_variables() {
 PRGNAM=kde-games
 printf '\033]2;%s_updater\007' "$PRGNAM"
 WEB=https://ftp.osuosl.org/.2/slackware/slackware64-current
-ELGRANARCHIVO=$(curl -fsSL "$WEB/slackware${LIBDIRSUFFIX}/PACKAGES.TXT")
+ELGRANARCHIVO=$(curl -fsSL "$WEB/slackware${LIBDIRSUFFIX}/PACKAGES.TXT") || exit 1
 ELPACK=$(printf '%s\n' "$ELGRANARCHIVO" | grep -i game -B5 | grep "PACKAGE NAME:" | awk '{print $3}' | grep -viE 'kanagram|khangman|xgames|bsd-games|kig|nethack')
 LOSEXTRAS=$(printf '%s\n' "$ELGRANARCHIVO" | grep "PACKAGE NAME:" | grep -E '(libkmahjongg|kmines)' | awk '{print $3}')
 LOSGRANDESJUEGOS=$(printf "%s\n%s\n" "$ELPACK" "$LOSEXTRAS" | grep -v '^$' | sort -u)
 VERSION=$(printf '%s\n' "$ELGRANARCHIVO" | grep -E '^PACKAGE NAME:  libplasma-[0-9]' | head -n 1 | sed -E 's/.*libplasma-([0-9.]+)-.*/\1/')
+}
+
+# Comprobamos version instalada usando un paquete real de la suite (kmines o libkmahjongg)
+# ya que dir2xzm -n no crea un registro global "kde-games"
+F_versionInstalada() {
+	if [ -z "$VERSION" ]; then
+		printf '\n%sError: No se pudo determinar la versión remota de %s%s%s.\n\n' "$ROJO" "$AMARILLO" "$PRGNAM" "$CIERRE"
+		exit 1
+	fi
+
+	_vi_pkg_full=$(_get_installed_pkg "kmines" || _get_installed_pkg "libkmahjongg" || true)
+	if [ -z "$_vi_pkg_full" ]; then
+		INSTALADA="NO INSTALADA"
+		VERSIONLOCAL="$INSTALADA"
+	else
+		_vi_name="${_vi_pkg_full%-*-*-*}"
+		_vi_rest="${_vi_pkg_full#"${_vi_name}-"}"
+		_vi_sin_build="${_vi_rest%-*}"
+		INSTALADA="${_vi_sin_build%-*}"
+		VERSIONLOCAL="${PRGNAM}-${INSTALADA}"
+	fi
+
+	printf '\n%sLa versión del sistema es... %s%s%s\n' "$AMARILLO" "$CYAN" "$VERSIONLOCAL" "$CIERRE"
+	printf '\n__________________________________________\n\n'
+	printf '%sLa versión más nueva en su página web es... %s%s-%s%s\n\n' "$AMARILLO" "$CYAN" "$PRGNAM" "$VERSION" "$CIERRE"
+	printf '%sPulsa %sENTER%s si deseas actualizarla (o Ctrl+C para salir)%s\n' "$BLANCO" "$ROJO" "$BLANCO" "$CIERRE"
+	read -r _vi_dummy
+
+	BUILD=${BUILD:-1}
+	COMIENZO=$(date +%s)
 }
 
 # Si el paquete no existe se descargara de internet
@@ -34,7 +64,7 @@ F_download(){
 	printf '%bSe han detectado %b%s%b paquetes...%b\n' "$CYAN" "$ROJO" "$TOTAL" "$CYAN" "$CIERRE"
 	lacuenta=1
 	for JUEGO in $LOSGRANDESJUEGOS; do
-		LAGRANRUTA=$(grep -F "PACKAGE NAME:  $JUEGO" -A1 "$TMP/PACKAGES.TXT" | grep "PACKAGE LOCATION:" | awk '{print $3}' | sed 's|^\./||')
+		LAGRANRUTA=$(grep -E "PACKAGE NAME:[[:space:]]+$JUEGO$" -A1 "$TMP/PACKAGES.TXT" | grep "PACKAGE LOCATION:" | awk '{print $3}' | sed 's|^\./||')
 		PRGNAM_JUEGO="${JUEGO%-*-*-*}"
 		_rest_juego="${JUEGO#"${PRGNAM_JUEGO}-"}"
 		VERSION_JUEGO="${_rest_juego%-*-*}"
@@ -47,18 +77,66 @@ F_download(){
 	rm -f "$TMP/PACKAGES.TXT"
 }
 
-# Descomprimimos el fichero descargado y compilamos
+# Descomprimimos los paquetes en $PKG conservando los logs individuales
 F_compilar(){
 	printf '\n%bDescomprimiendo ...%b\n' "$VERDE" "$CIERRE"
 	sleep 1
 	for JUEGO in $LOSGRANDESJUEGOS; do
 		installpkg --root "$PKG" "$TMP/$JUEGO" || exit 1
 	done
-	rm -rf "$PKG/var/log/packages" "$PKG/var/log/scripts" "$PKG/var/log/setup" "$PKG/var/lib/pkgtools" "$PKG/install"
+	# Conservamos /var/log/packages y /var/lib/pkgtools de cada juego; solo borramos /install
+	rm -rf "$PKG/install"
 
 	if [ -d "$PKG/usr/share/applications" ]; then
 		find "$PKG/usr/share/applications" -type f -name '*.desktop' -exec sed -i 's/Education;//g; s/;Education//g; s/Education//g' {} +
 	fi
+}
+
+# Creamos el modulo xzm con -n (sin log unificado) e instalamos en el sistema
+F_tareasFinales(){
+	printf '\n%sCreando e instalando módulo %sxzm%s (conservando logs individuales) ...%s\n' "$VERDE" "$AMARILLO" "$VERDE" "$CIERRE"
+	sleep 1
+	f_categoria || exit 1
+
+	_xzm_destino="${_cat_out_dir}/${PRGNAM}-${VERSION}-${ARCH}-${BUILD}${TAG}.xzm"
+
+	cd "$PKG" || exit 1
+	cleandir "$PKG" >/dev/null 2>&1 || true
+	dir2xzm -n "$PKG" "$_xzm_destino" >/dev/null 2>&1 || exit 1
+	[ -s "$_xzm_destino" ] || exit 1
+
+	# Si había juegos instalados previamente, eliminamos sus versiones anteriores
+	if [ "$INSTALADA" != "NO INSTALADA" ]; then
+		printf '\n%sEliminando versiones anteriores de los paquetes de juegos...%s\n' "$ROJO" "$CIERRE"
+		for JUEGO in $LOSGRANDESJUEGOS; do
+			_old_name="${JUEGO%-*-*-*}"
+			_old_full=$(_get_installed_pkg "$_old_name" || true)
+			if [ -n "$_old_full" ]; then
+				removepkg "$_old_full" >/dev/null 2>&1 || true
+			fi
+		done
+	fi
+
+	xzm2dir "$_xzm_destino" / || exit 1
+
+	clear
+	printf '%sActualizando sistema%s...%s\n' "$VERDE" "$BLANCO" "$CIERRE"
+	cacheupdater || true
+
+	clear
+	printf '%sInstalado y Creado paquete %s%s-%s%s\n\n' "$VERDE" "$AMARILLO" "$PRGNAM" "$VERSION" "$CIERRE"
+
+	_tf_ahora=$(date +%s)
+	_tf_diff=$(( _tf_ahora - COMIENZO ))
+	_tf_horas=$(( _tf_diff / 3600 ))
+	_tf_minutos=$(( (_tf_diff % 3600) / 60 ))
+	_tf_segundos=$(( _tf_diff % 60 ))
+	_tf_tiempo=$(printf '%02d:%02d:%02d' "$_tf_horas" "$_tf_minutos" "$_tf_segundos")
+
+	printf '%sTiempo empleado%s: %s\n\n' "$AMARILLO" "$BLANCO" "$_tf_tiempo"
+	printf '%sBye Bye%s\n\n' "$VERDE" "$CIERRE"
+
+	exit 0
 }
 
 ###################################
@@ -77,14 +155,14 @@ f_comprobarUpdates "$@"
 # 6. Inicializamos las variables propias del paquete (consulta WEB/VERSION/DOWNLOAD)
 F_variables
 # 7. Comprobamos versión instalada en el sistema y pedimos confirmación
-f_versionInstalada
+F_versionInstalada
 # 8. Creamos directorio temporal de trabajo
 f_directorioTemporal
-# 9. Configuramos y compilamos
-F_compilar
-# 10. Hacemos strip sobre el paquete
-f_strip
-# 11. Función personalizada del paquete
+# 9. Descargamos los paquetes
 F_download
-# 12. Creamos paquete (xzm/txz), instalamos, limpiamos y salimos
-f_tareasFinales
+# 10. Descomprimimos en $PKG
+F_compilar
+# 11. Hacemos strip sobre el paquete
+f_strip
+# 12. Creamos paquete xzm con -n, instalamos, limpiamos y salimos
+F_tareasFinales
