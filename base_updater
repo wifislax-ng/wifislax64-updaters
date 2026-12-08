@@ -38,7 +38,7 @@ F_variables() {
 PRGNAM=
 EXTENSION=
 GESTOR=wget
-[ -t 1 ] && printf '\033]2;%s_updater\007' "$PRGNAM"
+printf '\033]2;%s_updater\007' "$PRGNAM"
 WEB=
 VERSION=
 SOURCES="${PRGNAM}-${VERSION}.${EXTENSION}"
@@ -54,11 +54,10 @@ DOWNLOAD=
 
 # Configuramos y compilamos el código fuente
 F_compilar() {
-printf '\n%sConfigurando ...%s\n' "$VERDE" "$CIERRE"
+printf "$VERDE" '\n%sConfigurando ...%s\n' "$CIERRE"
 
 
-printf '\n%sCompilando ...%s\n' "$VERDE" "$CIERRE"
-
+printf "$VERDE" '\n%sCompilando ...%s\n' "$CIERRE"
 
 }
 

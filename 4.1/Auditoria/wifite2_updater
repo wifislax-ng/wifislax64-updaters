@@ -1,0 +1,97 @@
+#!/bin/sh
+
+# Script by www.seguridadwireless.net
+
+SCRIPT_VERSION=20261208
+
+############################################################
+## Funciones comunes. Su nombre empieza por f_ ##
+############################################################
+f_variables() {
+. /opt/wifislax-updaters/Funciones/funciones_updater
+}
+
+############################################################
+## Funciones propias del script. Su nombre empieza por F_ ##
+############################################################
+# Definición de variables
+F_variables() {
+PRGNAM=wifite2
+EXTENSION=tar.gz
+GESTOR=wget
+printf '\033]2;%s_updater\007' "$PRGNAM"
+WEB=https://github.com/kimocoder/$PRGNAM
+VERSION=$(curl -fsSL "$WEB/releases.atom" | sed -nE 's/.*\/releases\/tag\/v?([^"<]+).*/\1/p' | head -n 1)
+SOURCES=$VERSION.$EXTENSION
+CD=$PRGNAM-$VERSION
+DOWNLOAD=$WEB/archive/refs/tags/$SOURCES
+}
+
+# Comprobar dependencias
+F_dependencias() {
+DEPENDENCIAS="
+aircrack-ng
+iproute2
+iw
+python3
+python-chardet
+python-psutil
+python-requests
+wireshark
+bully
+cowpatty
+hashcat
+hcxdumptool
+hcxtools
+john
+macchanger
+reaver
+python-build
+python-installer"
+f_dependencias
+}
+
+# Configuramos y compilamos el código fuente
+F_compilar() {
+printf "$VERDE" '\n%sConfigurando ...%s\n' "$CIERRE"
+sed 's|sbin|bin|g' -i setup.cfg
+
+printf "$VERDE" '\n%sCompilando ...%s\n' "$CIERRE"
+python -m build --wheel --no-isolation
+python -m installer --destdir=$PKG dist/*.whl
+install -Dm 644 wordlists/wordlist-probable.txt -t $PKG/usr/share/dict/
+}
+
+###################################
+## BLOQUE PRINCIPAL DE EJECUCION ##
+###################################
+# 1. Inicializamos variables globales, trap y autodetección de PRGNAM
+f_variables
+# 2. Detectamos arquitectura del sistema
+f_arquitectura
+# 3. Comprobamos conexión a Internet
+f_comprobarConexion
+# 4. Mostramos el mensaje de presentación
+f_presentacion
+# 5. Comprobamos updates del propio script
+f_comprobarUpdates "$@"
+# 6. Inicializamos las variables propias del paquete (consulta WEB/VERSION/DOWNLOAD)
+F_variables
+# 7. Comprobamos versión instalada en el sistema y pedimos confirmación
+f_versionInstalada
+# 8. Comprobamos e instalamos dependencias (descomentar si aplica)
+F_dependencias
+# 9. Creamos directorio temporal de trabajo
+f_directorioTemporal
+# 10. Descargamos sources
+f_download
+# 11. Descomprimimos sources
+f_descomprimir
+# 12. Entramos en el directorio descomprimido y ajustamos permisos
+f_cd
+# 13. Configuramos y compilamos
+F_compilar
+# 14. Hacemos strip sobre el paquete
+f_strip
+# 15. Creamos paquete (xzm/txz), instalamos, limpiamos y salimos
+f_tareasFinales
