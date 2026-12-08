@@ -27,7 +27,7 @@ cat << 'EOF' >> "$DESTINO"
 ## Funciones comunes. Su nombre empieza por f_ ##
 ############################################################
 f_variables() {
-    . /opt/wifislax-updaters/Funciones/funciones_updater
+. /opt/wifislax-updaters/Funciones/funciones_updater
 }
 
 ############################################################
@@ -35,30 +35,29 @@ f_variables() {
 ############################################################
 # Definición de variables
 F_variables() {
-    # Si se deja comentado o vacío, PRGNAM se autodetecta desde el nombre del archivo (*_updater)
-    #PRGNAM=
-    EXTENSION=
-    GESTOR=wget
-    [ -t 1 ] && printf '\033]2;%s_updater\007' "$PRGNAM"
-    WEB=
-    VERSION=
-    SOURCES="${PRGNAM}-${VERSION}.${EXTENSION}"
-    CD="${PRGNAM}-${VERSION}"
-    DOWNLOAD=
+PRGNAM=
+EXTENSION=
+GESTOR=wget
+[ -t 1 ] && printf '\033]2;%s_updater\007' "$PRGNAM"
+WEB=
+VERSION=
+SOURCES="${PRGNAM}-${VERSION}.${EXTENSION}"
+CD="${PRGNAM}-${VERSION}"
+DOWNLOAD=
 }
 
 # Comprobar dependencias
 #F_dependencias() {
-#    DEPENDENCIAS=""
-#    f_dependencias
+#DEPENDENCIAS=""
+#f_dependencias
 #}
 
 # Configuramos y compilamos el código fuente
 F_compilar() {
-    printf '\n%sConfigurando ...%s\n' "$VERDE" "$CIERRE"
+printf '\n%sConfigurando ...%s\n' "$VERDE" "$CIERRE"
 
 
-    printf '\n%sCompilando ...%s\n' "$VERDE" "$CIERRE"
+printf '\n%sCompilando ...%s\n' "$VERDE" "$CIERRE"
 
 
 }
@@ -99,4 +98,3 @@ f_tareasFinales
 EOF
 
 chmod 755 "$DESTINO"
-printf 'Plantilla generada en: %s\n' "$DESTINO"
