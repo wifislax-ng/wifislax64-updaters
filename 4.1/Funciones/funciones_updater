@@ -7,7 +7,7 @@
 # ==============================================================================
 # Define la versión interna de la librería y marca la marca de tiempo inicial
 # para calcular al final cuánto ha tardado todo el proceso de compilación.
-FUNCIONES_VERSION=20261130
+FUNCIONES_VERSION=20261210
 COMIENZO=${COMIENZO:-$(date +%s)}
 
 # Comprueba si la salida estándar (descriptor 1) es una terminal interactiva (TTY).
@@ -286,7 +286,7 @@ f_arquitectura() {
 _get_installed_pkg() {
     _gip_pkg_name="$1"
     _gip_prefix="${_gip_pkg_name}-"
-    for _gip_f in /var/lib/pkgtools/packages/"${_gip_pkg_name}"-[0-9]*; do
+    for _gip_f in /var/lib/pkgtools/packages/"${_gip_pkg_name}"-*; do
         [ -e "$_gip_f" ] || continue
         _gip_base="${_gip_f##*/}"
         _gip_rest="${_gip_base#"$_gip_prefix"}"
@@ -295,9 +295,18 @@ _get_installed_pkg() {
         if [ -n "$_gip_without_arch" ] && [ "$_gip_without_arch" != "$_gip_rest" ] && [ "$_gip_without_arch" != "$_gip_without_build" ]; then
             case "$_gip_without_arch" in
                 *-*) ;;
-                [0-9]*)
+                [0-9]*|git_*|svn_*|hg_*|r[0-9]*|v[0-9]*)
                     printf '%s\n' "$_gip_base"
                     return 0
+                    ;;
+                *)
+                    case "$_gip_without_arch" in
+                        *[!0-9a-fA-F]*) ;;
+                        *)
+                            printf '%s\n' "$_gip_base"
+                            return 0
+                            ;;
+                    esac
                     ;;
             esac
         fi
