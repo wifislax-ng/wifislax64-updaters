@@ -150,7 +150,7 @@ EOF
 chmod 644 "$PKG/etc/fonts/conf.avail/30-win32-aliases.conf" \
           "$PKG/usr/lib$LIBDIRSUFFIX/binfmt.d/wine.conf" \
           "$PKG/etc/xdg/menus/applications-merged/wine.menu" \
-          "$PKG/usr/share/applications/"*.desktop \
+          "$PKG/usr/share/applications/"*.desktop
 }
 
 ###################################
