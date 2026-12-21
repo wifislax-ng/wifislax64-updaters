@@ -2,7 +2,7 @@
 
 # Script by www.seguridadwireless.net
 
-SCRIPT_VERSION=20261127
+SCRIPT_VERSION=20261221
 
 ############################################################
 ## Funciones comunes. Su nombre empieza por f_ ##
@@ -43,9 +43,8 @@ find . -lname '/*' | while IFS= read -r link; do
   ln -s "$root${target#/}" "$link"
 done
 
-# Linkeamos iconos y entrada de menu
-mkdir -p "$PKG/usr/share/pixmaps" "$PKG/usr/share/applications"
-ln -sf ../../../opt/teamviewer/tv_bin/desktop/teamviewer_256.png "$PKG/usr/share/pixmaps/TeamViewer.png"
+# Linkeamos entrada de menu
+mkdir -p "$PKG/usr/share/applications"
 ln -sf ../../../opt/teamviewer/tv_bin/desktop/com.teamviewer.TeamViewer.desktop "$PKG/usr/share/applications/com.teamviewer.TeamViewer.desktop"
 
 # Creamos nuestro desktop con soporte root (teamviewer -r)
@@ -58,7 +57,7 @@ Categories=Network;
 Name=TeamViewer
 Comment=Remote control and meeting solution.
 Exec=/opt/teamviewer/tv_bin/script/teamviewer -r
-Icon=TeamViewer
+Icon=teamviewer
 EOF
 
 # Creamos el servicio
