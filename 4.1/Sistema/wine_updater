@@ -152,6 +152,9 @@ chmod 644 "$PKG/etc/fonts/conf.avail/30-win32-aliases.conf" \
           "$PKG/usr/lib$LIBDIRSUFFIX/binfmt.d/wine.conf" \
           "$PKG/etc/xdg/menus/applications-merged/wine.menu" \
           "$PKG/usr/share/applications/"*.desktop
+
+# Ponemos nuestro icono custom en el wine.desktop
+sed -i 's/^Icon=wine$/Icon=wifislax-wine/' "$PKG/usr/share/applications/wine.desktop"
 }
 
 ###################################
