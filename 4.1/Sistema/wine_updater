@@ -44,6 +44,7 @@ sleep 1
     --prefix=/usr \
     --libdir=/usr/lib$LIBDIRSUFFIX \
     --disable-tests \
+    --mandir=/usr/man \
     --enable-archs=x86_64,i386 \
     --enable-build-id || exit 1
 

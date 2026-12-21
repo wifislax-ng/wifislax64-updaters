@@ -38,13 +38,10 @@ F_compilar(){
 echo 
 echo "$VERDE"Compilando ..."$CIERRE"
 sleep 1
-make DESTDIR="$PKG" install || exit 1
-
-# Eliminamos desktop e iconos originales para evitar duplicados
-rm -rf "$PKG/usr/share/applications" "$PKG/usr/share/icons"
-mkdir -p "$PKG/usr/bin" "$PKG/usr/share/applications"
+install -Dm755 src/winetricks "$PKG/usr/bin/winetricks" || exit 1
 
 # Creamos el fichero desktop
+mkdir -p "$PKG/usr/share/applications"
 cat << EOF > "$PKG/usr/share/applications/$PRGNAM.desktop"
 [Desktop Entry]
 Categories=Wine;
