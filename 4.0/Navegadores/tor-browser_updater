@@ -2,7 +2,7 @@
 
 # Script by www.seguridadwireless.net
 
-SCRIPT_VERSION=20261127
+SCRIPT_VERSION=20261222
 
 ############################################################
 ## Funciones comunes. Su nombre empieza por f_ ##
@@ -29,26 +29,39 @@ DOWNLOAD=$WEB/$VERSION/$SOURCES
 
 # Descomprimimos el fichero descargado y compilamos
 F_compilar(){
-mkdir -p "$PKG/opt/Tor" "$PKG/usr/bin" "$PKG/usr/share/applications"
+# Creamos la estructura de directorios destino dentro del paquete temporal ($PKG)
+mkdir -p "$PKG/opt/Tor" "$PKG/usr/bin" "$PKG/usr/share/applications" || exit 1
+
+# Copiamos los binarios y recursos del navegador extraidos a /opt/Tor
 cp -a "$TMP/$PRGNAM/Browser/." "$PKG/opt/Tor/" || exit 1
 
-# Permitimos usuarios root para ejecutar Tor
-sed -i 's/id -u`" -eq 0/id -u`" -eq 99999/g; s/id -u)" -eq 0/id -u)" -eq 99999/g' "$PKG/opt/Tor/start-tor-browser"
-chmod 0755 "$PKG/opt/Tor/start-tor-browser"
+# Eliminamos cualquier .desktop interno del tarball oficial para evitar archivos sueltos en /opt
+rm -f "$PKG/opt/Tor/"*.desktop
 
-cat << 'EOF' > "$PKG/usr/bin/tor-browser"
+# Permitimos usuarios root para ejecutar Tor (cubriendo variantes de comillas y espacios)
+sed -i -E 's/\bid -u\b([`") ]*)-eq[[:space:]]+0/\1-eq 99999/g' "$PKG/opt/Tor/start-tor-browser"
+grep -q '99999' "$PKG/opt/Tor/start-tor-browser" || exit 1
+
+# Evitamos que start-tor-browser genere o registre start-tor-browser.desktop en el directorio padre (/opt)
+sed -i 's/start-tor-browser\.desktop/tor-browser-disabled.desktop/g' "$PKG/opt/Tor/start-tor-browser"
+
+# Aseguramos permisos de ejecucion en el lanzador principal de Tor
+chmod 0755 "$PKG/opt/Tor/start-tor-browser" || exit 1
+
+# Creamos el wrapper ejecutable en /usr/bin para poder lanzarlo desde cualquier terminal
+cat << 'EOF' > "$PKG/usr/bin/tor-browser" || exit 1
 #!/bin/sh
 exec /opt/Tor/start-tor-browser "$@"
 EOF
-chmod 0755 "$PKG/usr/bin/tor-browser"
+chmod 0755 "$PKG/usr/bin/tor-browser" || exit 1
 
-# Cambiamos de propietario
-chown -R root:root "$PKG"
+# Normalizamos el propietario de todos los ficheros del paquete a root:root
+chown -R root:root "$PKG" || exit 1
 
-# Hacemos nuestro desktop
-cat << 'EOF' > "$PKG/usr/share/applications/$PRGNAM.desktop"
+# Creamos el acceso directo (.desktop) para el menu de aplicaciones del escritorio
+cat << 'EOF' > "$PKG/usr/share/applications/$PRGNAM.desktop" || exit 1
 [Desktop Entry]
-Exec=/opt/Tor/start-tor-browser %u
+Exec=tor-browser %u
 Path=/opt/Tor/
 Icon=/opt/Tor/browser/chrome/icons/default/default128.png
 Type=Application
@@ -56,9 +69,10 @@ Categories=Network;
 Name=Tor-Browser
 GenericName=Anonymous Web Browser
 MimeType=text/html;text/xml;application/xhtml+xml;application/vnd.mozilla.xul+xml;text/mml;x-scheme-handler/http;x-scheme-handler/https;
+StartupWMClass=Tor Browser
 X-KDE-StartupNotify=false
 EOF
-chmod 0644 "$PKG/usr/share/applications/$PRGNAM.desktop"
+chmod 0644 "$PKG/usr/share/applications/$PRGNAM.desktop" || exit 1
 }
 
 ###################################

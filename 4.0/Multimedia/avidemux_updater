@@ -2,7 +2,7 @@
 
 # Script by www.seguridadwireless.net
 
-SCRIPT_VERSION=20261127
+SCRIPT_VERSION=20261222
 SUBCATEGORIA="Editores de video"
 
 ############################################################
@@ -56,7 +56,22 @@ make -C buildCli DESTDIR="$PKG" install || exit 1
 make -C buildCore DESTDIR="$PKG" install || exit 1
 make -C buildPluginsCLI DESTDIR="$PKG" install || exit 1
 make -C buildPluginsCommon DESTDIR="$PKG" install || exit 1
-install -Dm 644 avidemux_icon.png "$PKG/usr/share/pixmaps/avidemux.png" || exit 1
+
+# 1. Copiamos el icono nativo en 64x64 dentro de hicolor
+install -Dm 644 avidemux_icon.png "$PKG/usr/share/icons/hicolor/64x64/apps/avidemux.png" || exit 1
+
+# 2. Reescalamos hacia abajo para las resoluciones menores aplicando nitidez óptima
+for size in 16 24 32 48; do
+    mkdir -p "$PKG/usr/share/icons/hicolor/${size}x${size}/apps"
+    if [ "$size" -le 24 ]; then
+        SHARP_OPTS=(-filter Catrom -resize "${size}x${size}" -unsharp 0x0.75+0.85+0.008)
+    else
+        SHARP_OPTS=(-filter Lanczos -resize "${size}x${size}" -unsharp 0x0.5+0.5+0.008)
+    fi
+    convert avidemux_icon.png "${SHARP_OPTS[@]}" -strip -define png:compression-level=9 \
+        "$PKG/usr/share/icons/hicolor/${size}x${size}/apps/avidemux.png" || exit 1
+done
+
 make -C buildQt5 DESTDIR="$PKG" install || exit 1
 make -C buildPluginsQt5 DESTDIR="$PKG" install || exit 1
 }
