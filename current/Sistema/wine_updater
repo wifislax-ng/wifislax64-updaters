@@ -121,14 +121,14 @@ Comment=Uninstall Windows applications for Wine
 Exec=wine uninstaller
 Terminal=false
 Type=Application
-Icon=wine-uninstaller
+Icon=wifislax-wine-uninstaller
 Categories=System;X-Wine;
 EOF
 
 cat << 'EOF' > "$PKG/usr/share/applications/winecfg.desktop"
 [Desktop Entry]
 Exec=winecfg
-Icon=winecfg
+Icon=wifislax-winecfg
 Terminal=false
 Name=Wine Configuration
 Comment=Configure Wine
@@ -143,7 +143,7 @@ Comment=Browse your virtual C: drive
 Exec=wine winebrowser c:
 Terminal=false
 Type=Application
-Icon=folder-wine
+Icon=wifislax-folder-wine
 Categories=System;X-Wine;
 EOF
 
