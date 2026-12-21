@@ -2,7 +2,7 @@
 
 # Script for www.seguridadwireless.net by vk496 (Optimizado POSIX)
 
-SCRIPT_VERSION=20261127
+SCRIPT_VERSION=20261221
 
 ############################################################
 ## Funciones comunes. Su nombre empieza por f_             ##
@@ -74,7 +74,7 @@ Comment[es]=Actualizador/Instalador
 Comment[it]=Aggiornamento/Installazione
 Comment[fr]=Programme de mise à jour/installateur
 Comment[ge]=Updater/Installer
-Exec=sh -c "/opt/wifislax-updaters/$_fcd_carpeta/$_fcd_archivo;bash"
+Exec=sh -c '"/opt/wifislax-updaters/$_fcd_carpeta/$_fcd_archivo"; exec bash'
 Icon=wifislax-updater
 MimeType=
 Name=$_fcd_prgnam
@@ -86,6 +86,22 @@ EOF
             chmod 644 "$_fcd_dest_dir/$_fcd_prgnam.desktop"
             ;;
     esac
+}
+
+# Helper interno para instalar archivo con sus permisos adecuados
+_F_instalar_archivo() {
+    _fia_src="$1"
+    _fia_dst_dir="$2"
+    _fia_name="$3"
+
+    mkdir -p "$_fia_dst_dir"
+    cp -f "$_fia_src" "$_fia_dst_dir/$_fia_name"
+
+    if [ "$_fia_name" = "funciones_updater" ]; then
+        chmod 644 "$_fia_dst_dir/$_fia_name"
+    else
+        chmod 755 "$_fia_dst_dir/$_fia_name"
+    fi
 }
 
 # Directorios de trabajo y actualizar
@@ -149,9 +165,7 @@ F_actualizar() {
                 # Ademas de mirar si existe, comprobamos si existe version mas nueva a la que tenemos nosotros
                 if [ "$LOCAL_VERSION" -lt "$WEB_VERSION" ] 2>/dev/null; then
                     CREAR_MODULO="SI"
-                    mkdir -p "$PKG/opt/$PRGNAM/$carpeta"
-                    cp -f "$_file_path" "$PKG/opt/$PRGNAM/$carpeta/$archivo"
-                    chmod +x "$PKG/opt/$PRGNAM/$carpeta/$archivo"
+                    _F_instalar_archivo "$_file_path" "$PKG/opt/$PRGNAM/$carpeta" "$archivo"
                     _F_crear_desktop "$_file_path" "$carpeta" "$archivo"
                     _fecha_web=$(_format_fecha_posix "$WEB_VERSION")
                     printf ' + %bACTUALIZADO %b(%s)%b\n' "$AMARILLO" "$ROSA" "$_fecha_web" "$CIERRE"
@@ -162,9 +176,7 @@ F_actualizar() {
             # Si no existe ese script en nuestro sistema, procedemos a descargarlo
             else
                 CREAR_MODULO="SI"
-                mkdir -p "$PKG/opt/$PRGNAM/$carpeta"
-                cp -f "$_file_path" "$PKG/opt/$PRGNAM/$carpeta/$archivo"
-                chmod +x "$PKG/opt/$PRGNAM/$carpeta/$archivo"
+                _F_instalar_archivo "$_file_path" "$PKG/opt/$PRGNAM/$carpeta" "$archivo"
                 _F_crear_desktop "$_file_path" "$carpeta" "$archivo"
 
                 LOCAL_VERSION=$(_F_get_ver "$PKG/opt/$PRGNAM/$carpeta/$archivo" "$_ver_key")
@@ -180,7 +192,7 @@ F_actualizar() {
     printf '\n'
 }
 
-# Helper POSIX para copiar sin sobrescribir (-n) ni degradar archivos mas recientes (-u)
+# Helper POSIX estricto para copiar sin sobrescribir (-n) ni degradar archivos mas recientes (-u)
 _F_merge_tree() {
     _fmt_src="$1"
     _fmt_dst="$2"
@@ -188,12 +200,13 @@ _F_merge_tree() {
     mkdir -p "$_fmt_dst"
     (
         cd "$_fmt_src" || exit 1
-        find . -mindepth 1 | while IFS= read -r _item; do
+        find . | while IFS= read -r _item; do
+            [ "$_item" = "." ] && continue
             _rel="${_item#./}"
             if [ -d "$_fmt_src/$_rel" ]; then
                 mkdir -p "$_fmt_dst/$_rel"
             elif [ -e "$_fmt_src/$_rel" ] && [ ! -e "$_fmt_dst/$_rel" ]; then
-                cp -p "$_fmt_src/$_rel" "$_fmt_dst/$_rel" 2>/dev/null || true
+                cp -p "$_fmt_src/$_rel" "$_fmt_dst/$_rel"
             fi
         done
     )
@@ -210,28 +223,29 @@ F_estructura() {
             "$PKG/usr/share/applications/wifislax/Actualizadores/Tools" \
             "$PKG/opt/wifislax-updaters" \
             "$PKG/etc/wifislax-updaters" \
-            "$PKG/usr/share/pixmaps"
+            "$PKG/usr/share/icons/hicolor/48x48/apps"
 
         _F_merge_tree "/usr/share/applications/wifislax/Actualizadores" "$PKG/usr/share/applications/wifislax/Actualizadores"
         _F_merge_tree "/opt/wifislax-updaters" "$PKG/opt/wifislax-updaters"
         _F_merge_tree "/etc/wifislax-updaters" "$PKG/etc/wifislax-updaters"
 
-        # Evita duplicados si un .desktop se movio de una categoria raiz a una subcategoria
-        find "$PKG/usr/share/applications/wifislax/Actualizadores" -mindepth 3 -maxdepth 3 -name "*.desktop" | while IFS= read -r _sub_desk; do
+        # Evita duplicados si un .desktop se movio de una categoria raiz a una subcategoria (POSIX globbing)
+        for _sub_desk in "$PKG/usr/share/applications/wifislax/Actualizadores"/*/*/*.desktop; do
+            [ -f "$_sub_desk" ] || continue
             _desk_name="${_sub_desk##*/}"
             _cat_dir="${_sub_desk%/*/*}"
             rm -f "$_cat_dir/$_desk_name"
         done
 
-        for _pixmap in Blacklist_updaters.png wifislax-updater.png buscador_updaters.png Config_updaters.png; do
-            if [ -f "/usr/share/pixmaps/$_pixmap" ] && [ ! -e "$PKG/usr/share/pixmaps/$_pixmap" ]; then
-                cp -p "/usr/share/pixmaps/$_pixmap" "$PKG/usr/share/pixmaps/" 2>/dev/null || true
+        for _icon in Blacklist_updaters.png wifislax-updater.png buscador_updaters.png Config_updaters.png; do
+            if [ -f "/usr/share/icons/hicolor/48x48/apps/$_icon" ] && [ ! -e "$PKG/usr/share/icons/hicolor/48x48/apps/$_icon" ]; then
+                cp -p "/usr/share/icons/hicolor/48x48/apps/$_icon" "$PKG/usr/share/icons/hicolor/48x48/apps/"
             fi
         done
 
         for _bin in buscador_updaters Config_updaters Blacklist_updaters slackbuilds.txt_updater base_updater; do
             if [ -f "/usr/bin/$_bin" ] && [ ! -e "$PKG/usr/bin/$_bin" ]; then
-                cp -p "/usr/bin/$_bin" "$PKG/usr/bin/" 2>/dev/null || true
+                cp -p "/usr/bin/$_bin" "$PKG/usr/bin/"
             fi
         done
 
@@ -256,16 +270,16 @@ F_final() {
 ###################################
 # 1. Inicializamos variables globales, trap y autodetección de PRGNAM
 f_variables
-# 2. Detectamos arquitectura del sistema
-f_arquitectura noarch
-# 3. Comprobamos conexión a Internet
-f_comprobarConexion
-# 4. Mostramos el mensaje de presentación
-f_presentacion
-# 5. Comprobamos updates del propio script
-f_comprobarUpdates "$@"
-# 6. Inicializamos las variables propias del paquete (consulta WEB/VERSION/DOWNLOAD)
+# 2. Inicializamos las variables propias del paquete (consulta WEB/VERSION/DOWNLOAD)
 F_variables
+# 3. Detectamos arquitectura del sistema
+f_arquitectura noarch
+# 4. Comprobamos conexión a Internet
+f_comprobarConexion
+# 5. Mostramos el mensaje de presentación
+f_presentacion
+# 6. Comprobamos updates del propio script
+f_comprobarUpdates "$@"
 # 7. Creamos directorio temporal de trabajo
 f_directorioTemporal
 # 8. Creamos paquete (xzm/txz), instalamos, limpiamos y salimos
