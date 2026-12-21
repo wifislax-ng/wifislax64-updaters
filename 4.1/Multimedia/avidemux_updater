@@ -2,7 +2,7 @@
 
 # Script by www.seguridadwireless.net
 
-SCRIPT_VERSION=20261221
+SCRIPT_VERSION=20261222
 SUBCATEGORIA="Editores de video"
 
 ############################################################
@@ -56,10 +56,9 @@ make -C buildCli DESTDIR="$PKG" install || exit 1
 make -C buildCore DESTDIR="$PKG" install || exit 1
 make -C buildPluginsCLI DESTDIR="$PKG" install || exit 1
 make -C buildPluginsCommon DESTDIR="$PKG" install || exit 1
+install -Dm 644 avidemux_icon.png "$PKG/usr/share/pixmaps/avidemux.png" || exit 1
 make -C buildQt5 DESTDIR="$PKG" install || exit 1
 make -C buildPluginsQt5 DESTDIR="$PKG" install || exit 1
-rm -rf "$PKG/usr/share/icons"
-sed -i 's/org\.avidemux\.Avidemux/avidemux/g' "$PKG/usr/share/applications/org.avidemux.Avidemux.desktop"
 }
 
 ###################################

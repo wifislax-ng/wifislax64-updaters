@@ -2,7 +2,7 @@
 
 # Script by www.seguridadwireless.net
 
-SCRIPT_VERSION=20261221
+SCRIPT_VERSION=20261222
 
 ############################################################
 ## Funciones comunes. Su nombre empieza por f_ ##
@@ -47,6 +47,22 @@ mkdir -p "$TMP/deb"
 rm -rf "$TMP/deb/etc" "$TMP/deb/usr/share/man" "$TMP/deb/usr/share/doc" "$TMP/deb/usr/share/menu" "$TMP/deb/usr/share/gnome-control-center"
 rm -rf "$TMP/deb"/usr/share/applications/*.desktop
 rm -f "$TMP/deb/usr/bin/google-chrome"
+
+# Symlink desktop environment icons hicolor
+for pngsize in 16 24 32 48 64 128 256; do
+[ -f "$TMP/deb/opt/google/chrome/product_logo_${pngsize}.png" ] || continue
+mkdir -p "$TMP/deb/usr/share/icons/hicolor/${pngsize}x${pngsize}/apps"
+ln -s "../../../../../../opt/google/chrome/product_logo_${pngsize}.png" "$TMP/deb/usr/share/icons/hicolor/${pngsize}x${pngsize}/apps/google-chrome.png"
+done
+
+# Symlink desktop environment icons oxygen
+for pngsize in 16 24 32 48 64 128 256; do
+[ -f "$TMP/deb/opt/google/chrome/product_logo_${pngsize}.png" ] || continue
+mkdir -p "$TMP/deb/usr/share/icons/oxygen/base/${pngsize}x${pngsize}/apps"
+ln -s "../../../../../../../opt/google/chrome/product_logo_${pngsize}.png" "$TMP/deb/usr/share/icons/oxygen/base/${pngsize}x${pngsize}/apps/google-chrome.png"
+done
+
+install -Dm 644 "$TMP/deb/opt/google/chrome/product_logo_64.png" "$PKG/usr/share/pixmaps/google-chrome.png"
 
 mkdir -p "$TMP/deb/usr/share/applications" "$PKG/usr/bin"
 
