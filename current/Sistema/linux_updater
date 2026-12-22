@@ -545,10 +545,19 @@ done
 find . \( -type f \( -name ".*" ! -name ".config" -o -name "COPYING" -o -name "CREDITS" \
     -o -name "LICENSE*" -o -name "MAINTAINERS*" -o -name "README*" \) \) -exec rm -f {} +
 
-find scripts tools -type f -perm -u+x ! -name "*.so" -exec strip --strip-unneeded \
-    -R .comment -R .eh_frame -R .eh_frame_hdr -R .eh_frame_ptr \
-    -R .jcr -R .note -R .note.ABI-tag -R .note.gnu.build-id \
-    -R .note.gnu.gold-version -R .note.GNU-stack {} + >/dev/null 2>&1
+# Aplicar strip solo a binarios ELF reales dentro de scripts y tools (ignora .pl, .py, .sh)
+find scripts tools -type f -size +64c -perm -u+x ! -name "*.so" -exec sh -c '
+    for f do
+        case "$(head -c 4 "$f" 2>/dev/null)" in
+            "$(printf "\177ELF")")
+                strip --strip-unneeded \
+                    -R .comment -R .eh_frame -R .eh_frame_hdr -R .eh_frame_ptr \
+                    -R .jcr -R .note -R .note.ABI-tag -R .note.gnu.build-id \
+                    -R .note.gnu.gold-version -R .note.GNU-stack "$f" >/dev/null 2>&1
+                ;;
+        esac
+    done
+' _ {} +
 
 MODULO_FINAL="$HOME/$ESCRITORIO/$M0DNUM-$MODNAM-$KERNEL_VERSION-$ARCH-$BUILD$TAG.xzm"
 FUENTES_DESTINO="$PRGNAM-$KERNEL_VERSION"
