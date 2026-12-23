@@ -2,7 +2,7 @@
 
 # Script by www.seguridadwireless.net
 
-SCRIPT_VERSION=20261221
+SCRIPT_VERSION=20261223
 
 ############################################################
 ## Funciones comunes. Su nombre empieza por f_ ##
@@ -91,23 +91,6 @@ install -d "$PKG/usr/lib$LIBDIRSUFFIX/binfmt.d/"
 cat << 'EOF' > "$PKG/usr/lib$LIBDIRSUFFIX/binfmt.d/wine.conf"
 # Start WINE on Windows executables
 :DOSWin:M::MZ::/usr/bin/wine:
-EOF
-
-# Create Wine menu structure:
-install -d "$PKG/etc/xdg/menus/applications-merged"
-cat << 'EOF' > "$PKG/etc/xdg/menus/applications-merged/wine.menu"
-<!DOCTYPE Menu PUBLIC "-//freedesktop//DTD Menu 1.0//EN"
-"http://www.freedesktop.org/standards/menu-spec/menu-1.0.dtd">
-<Menu>
-  <Name>Applications</Name>
-  <Menu>
-    <Name>wine-wine</Name>
-    <Directory>wine-wine.directory</Directory>
-    <Include>
-      <Category>Wine</Category>
-    </Include>
-  </Menu>
-</Menu>
 EOF
 
 # Add a desktop menu for winecfg, wine-uninstaller and wine-browsedrive:
