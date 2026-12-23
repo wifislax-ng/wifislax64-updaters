@@ -3,7 +3,7 @@
 # Script by USUARIONUEVO @ www.seguridadwireless.net
 # Versión optimizada, endurecida y compatible con POSIX
 
-# Comprobar permisos de root antes de tocar el sistema
+# 1. Comprobar permisos de root antes de tocar el sistema
 if [ "$(id -u)" -ne 0 ]; then
     printf "Error: Este script debe ejecutarse como root.\n" >&2
     exit 1
@@ -11,11 +11,15 @@ fi
 
 # Resolver ruta absoluta del script para auto-actualización segura
 SCRIPT_PATH=$(readlink -f "$0" 2>/dev/null || printf '%s' "$0")
+case "$SCRIPT_PATH" in
+    /*) ;;
+    *)  SCRIPT_PATH="$PWD/${SCRIPT_PATH#./}" ;;
+esac
 
 # Eliminamos posibles ficheros viejos de modificaciones de scripts y compilaciones huérfanas anteriores
 rm -rf /opt/wifislax-updaters/*/*~ /usr/src/building-* >/dev/null 2>&1
 
-readonly SCRIPT_VERSION=20261128
+readonly SCRIPT_VERSION=20261223
 
 # Configuración de colores (segura para cualquier terminal)
 if [ -t 1 ] && command -v tput >/dev/null 2>&1 && [ "$(tput colors 2>/dev/null || echo 0)" -ge 8 ]; then
@@ -36,46 +40,7 @@ else
     readonly BLANCO=""
 fi
 
-# Verificar herramientas esenciales (ccache es opcional y se detecta más adelante)
-DEPENDENCIAS="curl wget tar make gcc bc bison flex perl openssl zstd xz sha256sum strip dir2xzm xzm2dir python3"
-for cmd in $DEPENDENCIAS; do
-    if ! command -v "$cmd" >/dev/null 2>&1; then
-        printf "%bError: Falta la herramienta requerida '%s'. Instálala antes de continuar.%b\n" "$ROJO" "$cmd" "$RESET" >&2
-        exit 1
-    fi
-done
-
-# Aseguramos la existencia del directorio de compilación y comprobamos espacio libre (mínimo 8 GB = 8388608 KB)
-mkdir -p /usr/src || {
-    printf "%bError: No se pudo crear el directorio /usr/src.%b\n" "$ROJO" "$RESET" >&2
-    exit 1
-}
-ESPACIO_LIBRE=$(df -Pk /usr/src | awk 'NR==2 {print $4}')
-if [ -n "$ESPACIO_LIBRE" ] && [ "$ESPACIO_LIBRE" -lt 8388608 ]; then
-    printf "%bAdvertencia: Tienes menos de 8 GB libres en /usr/src (%s GB).%b\n" "$AMARILLO" "$((ESPACIO_LIBRE / 1024 / 1024))" "$RESET"
-    printf "%bLa compilación podría fallar por falta de espacio. ¿Continuar de todos modos? [s/N]: %b" "$AMARILLO" "$RESET"
-    read -r CONT_ESPACIO
-    case "$CONT_ESPACIO" in
-        [sSyY]) ;;
-        *) exit 1 ;;
-    esac
-fi
-
-# Verificar espacio libre en $HOME (mínimo 1.5 GB = 1572864 KB para contenedor y .xzm final)
-ESPACIO_HOME=$(df -Pk "$HOME" | awk 'NR==2 {print $4}')
-if [ -n "$ESPACIO_HOME" ] && [ "$ESPACIO_HOME" -lt 1572864 ]; then
-    printf "%bAdvertencia: Tienes menos de 1.5 GB libres en %s (%s MB).%b\n" "$AMARILLO" "$HOME" "$((ESPACIO_HOME / 1024))" "$RESET"
-    printf "%bEl empaquetado final del módulo .xzm podría fallar por falta de espacio/RAM. ¿Continuar? [s/N]: %b" "$AMARILLO" "$RESET"
-    read -r CONT_HOME
-    case "$CONT_HOME" in
-        [sSyY]) ;;
-        *) exit 1 ;;
-    esac
-fi
-
 # Variables globales
-# El PRGNAM2 se usa en la creación del xzm, NO BORRAR
-# KARCH se usará siempre x86 ya que especifica arquitectura "PC"
 ARCH=$(uname -m)
 VMLINUZ="vmlinuz"
 PRGNAM2="kernel"
@@ -96,11 +61,9 @@ PROCESO_COMPLETADO="FALSE"
 
 limpiar_temporales() {
     trap - EXIT INT TERM HUP QUIT
-    # Restaurar gobernador de CPU original si fue modificado
     if [ -n "$GOV_ANTERIOR" ] && command -v cpupower >/dev/null 2>&1; then
         cpupower frequency-set -g "$GOV_ANTERIOR" >/dev/null 2>&1
     fi
-    # Si el proceso no llegó al final con éxito, limpiar cualquier carpeta temporal o directorio de trabajo pendiente
     if [ "$PROCESO_COMPLETADO" != "TRUE" ]; then
         if [ -n "$CONTAINER" ] || [ -n "$WORK_DIR" ]; then
             printf "\n%bLimpiando archivos temporales tras interrupción o error...%b\n" "$AMARILLO" "$RESET" >&2
@@ -118,11 +81,147 @@ al_recibir_senal() {
 trap limpiar_temporales EXIT
 trap al_recibir_senal INT TERM HUP QUIT
 
-# Detección segura de la versión de Wifislax
+# Título de terminal (solo si es interactiva)
+[ -t 1 ] && printf '\033]2;%s_updater\007' "$PRGNAM"
+
+# Bienvenida inmediata
+clear
+cat << EOF
+${ROSA}
+      __ __                 __  _____                _ __       
+     / // /__ _______  ___ / / / ___/__  __ _  ___  (_) /__ ____
+    / ,< / -_) __/ _ \/ -_) / / /__/ _ \/  ' \/ _ \/ / / -_) __/
+   /_/|_|\__/_/ /_//_/\__/_/  \___/\___/_/_/_/ .__/_/_/\__/_/   
+                                            /_/                  
+${AMARILLO}   ##### By USUARIONUEVO @ www.seguridadwireless.net #####${RESET}
+EOF
+
+# ==============================================================================
+# 2. PRIMERO: COMPROBAR CONEXIÓN A INTERNET
+# ==============================================================================
+HOST_COMPROBACION="https://www.kernel.org"
+MAX_INTENTOS=3
+TIEMPO_ESPERA=4
+
+verificar_internet() {
+    _vi_intento=1
+    while [ "$_vi_intento" -le "$MAX_INTENTOS" ]; do
+        if curl -sI --connect-timeout 3 https://1.1.1.1 >/dev/null 2>&1 || \
+           curl --silent --head --fail --max-time "$TIEMPO_ESPERA" "$HOST_COMPROBACION" >/dev/null 2>&1 || \
+           ping -c1 -W3 1.1.1.1 >/dev/null 2>&1; then
+            return 0
+        fi
+        printf "%bSin respuesta (intento %s de %s). Reintentando...%b\n" "$AMARILLO" "$_vi_intento" "$MAX_INTENTOS" "$RESET" >&2
+        sleep 2
+        _vi_intento=$((_vi_intento + 1))
+    done
+    return 1
+}
+
+if ! verificar_internet; then
+    printf "\n%bError: Sin conexión a internet tras %s intentos.%b El script se cerrará...%b\n\n" "$ROJO" "$MAX_INTENTOS" "$BLANCO" "$RESET" >&2
+    exit 1
+fi
+
+# ==============================================================================
+# 3. SEGUNDO: DETECTAR VERSIÓN WIFISLAX Y COMPROBAR ACTUALIZACIÓN DEL SCRIPT EN GITHUB
+# ==============================================================================
 if [ -r /etc/wifislax-version ]; then
-    WIFISLAX=$(awk '{print $2}' /etc/wifislax-version | cut -d'_' -f1)
+    WIFISLAX=$(awk 'NR==1{for(i=1;i<=NF;i++){if($i ~ /^[0-9]+(\.[0-9]+)*$/){print $i; exit}}}' /etc/wifislax-version)
+    [ -z "$WIFISLAX" ] && WIFISLAX=$(awk -F'[ _-]' 'NR==1{print $2}' /etc/wifislax-version)
 else
     WIFISLAX="desconocida"
+fi
+
+SERVIDOR_WEB="https://raw.githubusercontent.com/wifislax-ng/wifislax64-updaters/master/$WIFISLAX"
+
+# Resolver ubicación real en /opt/wifislax-updaters (aunque se ejecute desde un symlink)
+RUTA_ENCONTRADA=$(find /opt/wifislax-updaters -maxdepth 3 -type f -name "$SCRIPTNAME" 2>/dev/null | head -n 1)
+if [ -n "$RUTA_ENCONTRADA" ]; then
+    DIRECTORIO=$(dirname "$RUTA_ENCONTRADA")
+    NOMBRE_SCRIPT_ACTUAL="$SCRIPTNAME"
+elif [ -n "$SCRIPT_PATH" ] && [ -f "$SCRIPT_PATH" ]; then
+    DIRECTORIO=$(dirname "$SCRIPT_PATH")
+    NOMBRE_SCRIPT_ACTUAL=$(basename "$SCRIPT_PATH")
+else
+    DIRECTORIO=""
+    NOMBRE_SCRIPT_ACTUAL=""
+fi
+
+SV_DIA=$(printf '%s' "$SCRIPT_VERSION" | cut -c 7-8)
+SV_MES=$(printf '%s' "$SCRIPT_VERSION" | cut -c 5-6)
+SV_ANO=$(printf '%s' "$SCRIPT_VERSION" | cut -c 1-4)
+printf "\n%bVersión Script%b: %b%s%b/%b%s%b/%b%s%b\n\n" "$CYAN" "$RESET" "$ROJO" "$SV_DIA" "$BLANCO" "$AMARILLO" "$SV_MES" "$BLANCO" "$ROJO" "$SV_ANO" "$RESET"
+
+if [ -n "$DIRECTORIO" ] && [ -w "$DIRECTORIO/$NOMBRE_SCRIPT_ACTUAL" ] && [ "${_UPDATER_REEXEC:-0}" -ne 1 ]; then
+    URL_REMOTA="$SERVIDOR_WEB/${DIRECTORIO##*/}/$SCRIPTNAME"
+    SERVIDOR_VERSION=$(curl -fsSL --connect-timeout 5 --max-time 8 "$URL_REMOTA" 2>/dev/null \
+        | awk -F'=' '/^[[:space:]]*(readonly[[:space:]]+)?SCRIPT_VERSION=/{sub(/#.*/, "", $2); print $2; exit}' \
+        | tr -cd '0-9')
+
+    case "$SERVIDOR_VERSION" in
+        [0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9])
+            if [ "$SCRIPT_VERSION" -lt "$SERVIDOR_VERSION" ]; then
+                SRV_DIA=$(printf '%s' "$SERVIDOR_VERSION" | cut -c 7-8)
+                SRV_MES=$(printf '%s' "$SERVIDOR_VERSION" | cut -c 5-6)
+                SRV_ANO=$(printf '%s' "$SERVIDOR_VERSION" | cut -c 1-4)
+                printf "%bComprobando actualizaciones para el script... %b¡NUEVA VERSIÓN DISPONIBLE!%b\n" "$ROSA" "$ROJO" "$RESET"
+                printf "%bVersión Server%b: %b%s%b/%b%s%b/%b%s%b\n\n" "$ROSA" "$RESET" "$ROJO" "$SRV_DIA" "$BLANCO" "$AMARILLO" "$SRV_MES" "$BLANCO" "$ROJO" "$SRV_ANO" "$RESET"
+                printf "%bActualizando %s...%b\n" "$CYAN" "$NOMBRE_SCRIPT_ACTUAL" "$RESET"
+                if curl -fsSL --connect-timeout 5 --max-time 12 "$URL_REMOTA" -o "$DIRECTORIO/$NOMBRE_SCRIPT_ACTUAL.tmp" && [ -s "$DIRECTORIO/$NOMBRE_SCRIPT_ACTUAL.tmp" ]; then
+                    chmod +x "$DIRECTORIO/$NOMBRE_SCRIPT_ACTUAL.tmp"
+                    mv -f "$DIRECTORIO/$NOMBRE_SCRIPT_ACTUAL.tmp" "$DIRECTORIO/$NOMBRE_SCRIPT_ACTUAL"
+                    printf "%bLISTO. Reiniciando script...%b\n\n" "$VERDE" "$RESET"
+                    PROCESO_COMPLETADO="TRUE"
+                    export _UPDATER_REEXEC=1
+                    exec sh "$DIRECTORIO/$NOMBRE_SCRIPT_ACTUAL" "$@"
+                else
+                    rm -f "$DIRECTORIO/$NOMBRE_SCRIPT_ACTUAL.tmp"
+                    printf "%bNo se pudo descargar la actualización. Continuando con la versión local...%b\n\n" "$AMARILLO" "$RESET"
+                fi
+            fi
+            ;;
+        *)
+            printf "%b[AVISO] No se pudo consultar la versión remota (%s)%b\n\n" "$AMARILLO" "$URL_REMOTA" "$RESET"
+            ;;
+    esac
+fi
+
+# ==============================================================================
+# 4. TERCERO: COMPROBAR HERRAMIENTAS, ESPACIO EN DISCO Y ENTORNO DE COMPILACIÓN
+# ==============================================================================
+DEPENDENCIAS="curl wget tar make gcc bc bison flex perl openssl zstd xz sha256sum strip dir2xzm xzm2dir python3"
+for cmd in $DEPENDENCIAS; do
+    if ! command -v "$cmd" >/dev/null 2>&1; then
+        printf "%bError: Falta la herramienta requerida '%s'. Instálala antes de continuar.%b\n" "$ROJO" "$cmd" "$RESET" >&2
+        exit 1
+    fi
+done
+
+mkdir -p /usr/src || {
+    printf "%bError: No se pudo crear el directorio /usr/src.%b\n" "$ROJO" "$RESET" >&2
+    exit 1
+}
+ESPACIO_LIBRE=$(df -Pk /usr/src | awk 'NR==2 {print $4}')
+if [ -n "$ESPACIO_LIBRE" ] && [ "$ESPACIO_LIBRE" -lt 8388608 ]; then
+    printf "%bAdvertencia: Tienes menos de 8 GB libres en /usr/src (%s GB).%b\n" "$AMARILLO" "$((ESPACIO_LIBRE / 1024 / 1024))" "$RESET"
+    printf "%bLa compilación podría fallar por falta de espacio. ¿Continuar de todos modos? [s/N]: %b" "$AMARILLO" "$RESET"
+    read -r CONT_ESPACIO
+    case "$CONT_ESPACIO" in
+        [sSyY]) ;;
+        *) exit 1 ;;
+    esac
+fi
+
+ESPACIO_HOME=$(df -Pk "$HOME" | awk 'NR==2 {print $4}')
+if [ -n "$ESPACIO_HOME" ] && [ "$ESPACIO_HOME" -lt 1572864 ]; then
+    printf "%bAdvertencia: Tienes menos de 1.5 GB libres en %s (%s MB).%b\n" "$AMARILLO" "$HOME" "$((ESPACIO_HOME / 1024))" "$RESET"
+    printf "%bEl empaquetado final del módulo .xzm podría fallar por falta de espacio/RAM. ¿Continuar? [s/N]: %b" "$AMARILLO" "$RESET"
+    read -r CONT_HOME
+    case "$CONT_HOME" in
+        [sSyY]) ;;
+        *) exit 1 ;;
+    esac
 fi
 
 # Detección robusta del directorio Escritorio (compatible con espacios en el nombre)
@@ -156,95 +255,6 @@ if command -v ccache >/dev/null 2>&1 && [ ! -d /mnt/live ]; then
     USE_CCACHE="TRUE"
 else
     USE_CCACHE=""
-fi
-
-# Título de terminal (solo si es interactiva)
-[ -t 1 ] && printf '\033]2;%s_updater\007' "$PRGNAM"
-
-# Bienvenida
-clear
-cat << EOF
-${ROSA}
-      __ __                 __  _____                _ __       
-     / // /__ _______  ___ / / / ___/__  __ _  ___  (_) /__ ____
-    / ,< / -_) __/ _ \/ -_) / / /__/ _ \/  ' \/ _ \/ / / -_) __/
-   /_/|_|\__/_/ /_//_/\__/_/  \___/\___/_/_/_/ .__/_/_/\__/_/   
-                                            /_/                  
-${AMARILLO}   ##### By USUARIONUEVO @ www.seguridadwireless.net #####${RESET}
-EOF
-
-if [ -n "$USE_CCACHE" ]; then
-    printf "\n%b[INFO] ccache detectado (%s, máx. %s): acelerando compilación con caché.%b\n" "$VERDE" "$CCACHE_DIR" "$CCACHE_MAXSIZE" "$RESET"
-fi
-
-# Configuración y comprobación de red
-HOST_COMPROBACION="https://www.kernel.org"
-MAX_INTENTOS=3
-TIEMPO_ESPERA=4
-
-verificar_internet() {
-    _vi_intento=1
-    while [ "$_vi_intento" -le "$MAX_INTENTOS" ]; do
-        if curl --silent --head --fail --max-time "$TIEMPO_ESPERA" "$HOST_COMPROBACION" >/dev/null 2>&1; then
-            return 0
-        fi
-        printf "%bSin respuesta (intento %s de %s). Reintentando...%b\n" "$AMARILLO" "$_vi_intento" "$MAX_INTENTOS" "$RESET" >&2
-        sleep 2
-        _vi_intento=$((_vi_intento + 1))
-    done
-    return 1
-}
-
-if ! verificar_internet; then
-    printf "\n%bError: Sin conexión a internet tras %s intentos.%b El script se cerrará...%b\n\n" "$ROJO" "$MAX_INTENTOS" "$BLANCO" "$RESET" >&2
-    exit 1
-fi
-
-# Comprobar actualizaciones del propio script usando SCRIPT_PATH o búsqueda en /opt
-SERVIDOR_WEB="https://raw.githubusercontent.com/wifislax-ng/wifislax64-updaters/master/$WIFISLAX"
-if [ -n "$SCRIPT_PATH" ] && [ -f "$SCRIPT_PATH" ]; then
-    DIRECTORIO=$(dirname "$SCRIPT_PATH")
-    NOMBRE_SCRIPT_ACTUAL=$(basename "$SCRIPT_PATH")
-else
-    RUTA_ENCONTRADA=$(find /opt/wifislax-updaters -type f -name "$SCRIPTNAME" 2>/dev/null | head -n 1)
-    if [ -n "$RUTA_ENCONTRADA" ]; then
-        DIRECTORIO=$(dirname "$RUTA_ENCONTRADA")
-        NOMBRE_SCRIPT_ACTUAL="$SCRIPTNAME"
-    else
-        DIRECTORIO=""
-        NOMBRE_SCRIPT_ACTUAL=""
-    fi
-fi
-
-SV_DIA=$(printf '%s' "$SCRIPT_VERSION" | cut -c 7-8)
-SV_MES=$(printf '%s' "$SCRIPT_VERSION" | cut -c 5-6)
-SV_ANO=$(printf '%s' "$SCRIPT_VERSION" | cut -c 1-4)
-printf "\n%bVersión Script%b: %b%s%b/%b%s%b/%b%s%b\n\n" "$CYAN" "$RESET" "$ROJO" "$SV_DIA" "$BLANCO" "$AMARILLO" "$SV_MES" "$BLANCO" "$ROJO" "$SV_ANO" "$RESET"
-
-if [ -n "$DIRECTORIO" ] && [ -w "$DIRECTORIO/$NOMBRE_SCRIPT_ACTUAL" ]; then
-    SERVIDOR_VERSION=$(curl -fsSL --max-time 4 "$SERVIDOR_WEB/${DIRECTORIO##*/}/$SCRIPTNAME" 2>/dev/null | awk -F'=' '/^readonly SCRIPT_VERSION=|^SCRIPT_VERSION=/{print $2; exit}')
-    case "$SERVIDOR_VERSION" in
-        [0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9])
-            if [ "$SCRIPT_VERSION" -lt "$SERVIDOR_VERSION" ]; then
-                SRV_DIA=$(printf '%s' "$SERVIDOR_VERSION" | cut -c 7-8)
-                SRV_MES=$(printf '%s' "$SERVIDOR_VERSION" | cut -c 5-6)
-                SRV_ANO=$(printf '%s' "$SERVIDOR_VERSION" | cut -c 1-4)
-                printf "%bComprobando actualizaciones para el script... %b¡NUEVA VERSIÓN DISPONIBLE!%b\n" "$ROSA" "$ROJO" "$RESET"
-                printf "%bVersión Server%b: %b%s%b/%b%s%b/%b%s%b\n\n" "$ROSA" "$RESET" "$ROJO" "$SRV_DIA" "$BLANCO" "$AMARILLO" "$SRV_MES" "$BLANCO" "$ROJO" "$SRV_ANO" "$RESET"
-                printf "%bActualizando %s...%b\n" "$CYAN" "$NOMBRE_SCRIPT_ACTUAL" "$RESET"
-                if curl -fsSL --max-time 10 "$SERVIDOR_WEB/${DIRECTORIO##*/}/$SCRIPTNAME" -o "$DIRECTORIO/$NOMBRE_SCRIPT_ACTUAL.tmp"; then
-                    chmod +x "$DIRECTORIO/$NOMBRE_SCRIPT_ACTUAL.tmp"
-                    mv -f "$DIRECTORIO/$NOMBRE_SCRIPT_ACTUAL.tmp" "$DIRECTORIO/$NOMBRE_SCRIPT_ACTUAL"
-                    printf "%bLISTO. Reiniciando script...%b\n\n" "$VERDE" "$RESET"
-                    PROCESO_COMPLETADO="TRUE"
-                    exec sh "$DIRECTORIO/$NOMBRE_SCRIPT_ACTUAL" "$@"
-                else
-                    rm -f "$DIRECTORIO/$NOMBRE_SCRIPT_ACTUAL.tmp"
-                    printf "%bNo se pudo descargar la actualización. Continuando con la versión local...%b\n\n" "$AMARILLO" "$RESET"
-                fi
-            fi
-            ;;
-    esac
 fi
 
 # Obtener listado oficial estructurado (JSON) desde kernel.org
@@ -357,8 +367,6 @@ case "$KERNEL_ELEGIDO" in
 esac
 
 # Lógica condicional de directorio de compilación:
-# - Si coincide con el kernel en ejecución, aislar en /usr/src/building-$KERNEL_ELEGIDO para no tocar los fuentes activos.
-# - Si es una versión distinta, compilar directamente en /usr/src/linux-$KERNEL_ELEGIDO sin subdirectorios intermedios.
 if [ "$KERNEL_ELEGIDO" = "$KERNEL_SISTEMA" ]; then
     MODO_AISLADO="TRUE"
     BASE_EXTRACT="/usr/src/building-$KERNEL_ELEGIDO"
@@ -372,7 +380,6 @@ FUENTES="$BASE_EXTRACT/$PRGNAM-$KERNEL_ELEGIDO"
 
 cd /usr/src || exit 1
 
-# Si el tarball ya existe localmente, comprobar si está completo o reanudar/redescargar
 NECESITA_DESCARGA="TRUE"
 if [ -f "$ARCHIVO_TAR" ]; then
     if [ -n "$HASH_ESPERADO" ]; then
@@ -388,7 +395,6 @@ if [ -f "$ARCHIVO_TAR" ]; then
     fi
 fi
 
-# Descargar fuentes si es necesario (barra de progreso en rosa)
 if [ "$NECESITA_DESCARGA" = "TRUE" ]; then
     printf "\n%bDescargando fuentes de %s-%s ...%b\n" "$CYAN" "$PRGNAM" "$KERNEL_ELEGIDO" "$ROSA"
     if ! wget -L -c -q --show-progress "$DESCARGA" -O "$ARCHIVO_TAR"; then
@@ -399,7 +405,6 @@ if [ "$NECESITA_DESCARGA" = "TRUE" ]; then
     fi
     printf "%b" "$RESET"
 
-    # Validar integridad SHA256 tras descargar
     if [ -n "$HASH_ESPERADO" ]; then
         printf "%bVerificando integridad SHA256...%b\n" "$CYAN" "$RESET"
         if ! printf "%s  %s\n" "$HASH_ESPERADO" "$ARCHIVO_TAR" | sha256sum -c --status; then
@@ -411,14 +416,12 @@ if [ "$NECESITA_DESCARGA" = "TRUE" ]; then
     fi
 fi
 
-# Preparar directorio de trabajo
 rm -rf "$WORK_DIR"
 if [ "$MODO_AISLADO" = "TRUE" ]; then
     mkdir -p "$BASE_EXTRACT" || exit 1
     printf "\n%b[INFO] Recompilando misma versión del sistema (%s): usando entorno aislado %s%b\n" "$AMARILLO" "$KERNEL_SISTEMA" "$BASE_EXTRACT" "$RESET"
 fi
 
-# Descomprimir fichero
 printf "\n%bDescomprimiendo %s en %s ...%b\n" "$VERDE" "$ARCHIVO_TAR" "$BASE_EXTRACT" "$RESET"
 if ! tar xf "$ARCHIVO_TAR" -C "$BASE_EXTRACT"; then
     printf "%bError al descomprimir %s. El archivo podría estar corrupto.%b\n" "$ROJO" "$ARCHIVO_TAR" "$RESET" >&2
@@ -428,15 +431,13 @@ fi
 cd "$FUENTES" || exit 1
 make mrproper
 
-# Convertir e integrar logo personalizado de Wifislax si existe
-LOGO="/usr/share/pixmaps/wifislax_logo_blue.png"
+LOGO="/usr/share/icons/hicolor/128x128/apps/wifislax_logo_blue.png"
 LOGONEW="$FUENTES/drivers/video/logo/logo_linux_clut224.ppm"
 if [ -f "$LOGO" ] && command -v pngtopnm >/dev/null 2>&1; then
     printf "\n%bConvirtiendo logo de arranque...%b\n" "$VERDE" "$RESET"
     pngtopnm "$LOGO" | ppmquant 224 | pnmtoplainpnm > "$LOGONEW" || exit 1
 fi
 
-# Gestión del archivo .config
 if [ ! -f "$FUENTES/.config" ]; then
     printf "\n%bNo se detectó fichero .config personalizado.\n" "$CYAN"
     printf "Si deseas usar uno, cópialo en: %s/.config\n" "$FUENTES"
@@ -460,7 +461,6 @@ else
     fi
 fi
 
-# Actualizar configuración y evitar fallo de BTF si falta pahole
 make olddefconfig || exit 1
 if grep -q '^CONFIG_DEBUG_INFO_BTF=y' "$FUENTES/.config" && ! command -v pahole >/dev/null 2>&1; then
     printf "%b[AVISO] 'pahole' no encontrado: desactivando CONFIG_DEBUG_INFO_BTF para evitar error de compilación.%b\n" "$AMARILLO" "$RESET"
@@ -468,14 +468,12 @@ if grep -q '^CONFIG_DEBUG_INFO_BTF=y' "$FUENTES/.config" && ! command -v pahole 
     make olddefconfig || exit 1
 fi
 
-# Abrir configurador visual o de terminal
 if [ -n "$DISPLAY" ] || [ -n "$WAYLAND_DISPLAY" ]; then
     make xconfig || make menuconfig || exit 1
 else
     make menuconfig || exit 1
 fi
 
-# Guardar gobernador actual y poner la CPU en modo rendimiento máximo durante la compilación
 if [ -r /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor ]; then
     GOV_ANTERIOR=$(cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor)
 fi
@@ -483,7 +481,6 @@ if command -v cpupower >/dev/null 2>&1; then
     cpupower frequency-set -g performance >/dev/null 2>&1
 fi
 
-# Helper compatible POSIX para invocar make respetando CONFIG_LOCALVERSION del .config
 ejecutar_make() {
     if [ -n "$USE_CCACHE" ]; then
         make CC="ccache gcc" HOSTCC="ccache gcc" "$@"
@@ -492,27 +489,21 @@ ejecutar_make() {
     fi
 }
 
-# Inicio del cronómetro de compilación
 COMIENZO=$(date +%s)
 
-# Compilación del kernel y módulos
 printf "\n%bCompilando kernel y módulos (%s)...%b\n\n" "$CYAN" "$MAKEFLAGS" "$RESET"
 ejecutar_make all || exit 1
 
-# Obtener versión exacta compilada desde el propio árbol de compilación
 KERNEL_VERSION=$(make -s kernelrelease)
 CONTAINER="$HOME/$ESCRITORIO/$MODNAM-$KERNEL_VERSION-$ARCH-$BUILD$TAG"
 rm -rf "$CONTAINER"
 mkdir -p "$CONTAINER"
 
-# Instalación de módulos y cabeceras en el contenedor
 ZSTD_CLEVEL=9 make modules_install INSTALL_MOD_STRIP=1 INSTALL_MOD_PATH="$CONTAINER" || exit 1
 make INSTALL_HDR_PATH="$CONTAINER/usr" headers_install || exit 1
 
-# Copiar imagen bzImage al escritorio
 cp -f "$FUENTES/arch/$KARCH/boot/bzImage" "$HOME/$ESCRITORIO/$VMLINUZ" || exit 1
 
-# Preparar kernel sources ligeros para compilar drivers externos
 mv -f System.map ../.System.map.bak 2>/dev/null
 mv -f Module.symvers ../.Module.symvers.bak 2>/dev/null
 mv -f vmlinux.symvers ../.vmlinux.symvers.bak 2>/dev/null
@@ -532,7 +523,6 @@ ejecutar_make prepare || exit 1
 ejecutar_make scripts || exit 1
 ejecutar_make modules_prepare || exit 1
 
-# Limpieza segura y compatible POSIX de archivos innecesarios en sources
 rm -rf Documentation arch/x86/boot/bzImage arch/x86/boot/compressed/vmlinux \
        drivers firmware fs net sound .tmp_versions tools/testing/ vmlinux vmlinux.o
 
@@ -544,7 +534,6 @@ find . -path ./scripts -prune -o -path ./tools -prune -o \
     -o -name "*.xz" -o -name "*.ko" -o -name "*.zst" \) \
     -exec rm -f {} +
 
-# Eliminar enlaces simbólicos rotos en scripts de forma compatible POSIX
 find scripts -type l | while IFS= read -r enlace; do
     [ ! -e "$enlace" ] && rm -f "$enlace"
 done
@@ -552,13 +541,20 @@ done
 find . \( -type f \( -name ".*" ! -name ".config" -o -name "COPYING" -o -name "CREDITS" \
     -o -name "LICENSE*" -o -name "MAINTAINERS*" -o -name "README*" \) \) -exec rm -f {} +
 
-# Hacer strip únicamente sobre binarios ejecutables en scripts/ y tools/ excluyendo *.so (GCC plugins)
-find scripts tools -type f -perm -u+x ! -name "*.so" -exec strip --strip-unneeded \
-    -R .comment -R .eh_frame -R .eh_frame_hdr -R .eh_frame_ptr \
-    -R .jcr -R .note -R .note.ABI-tag -R .note.gnu.build-id \
-    -R .note.gnu.gold-version -R .note.GNU-stack {} + >/dev/null 2>&1
+# Aplicar strip solo a binarios ELF reales dentro de scripts y tools (ignora .pl, .py, .sh)
+find scripts tools -type f -size +64c -perm -u+x ! -name "*.so" -exec sh -c '
+    for f do
+        case "$(head -c 4 "$f" 2>/dev/null)" in
+            "$(printf "\177ELF")")
+                strip --strip-unneeded \
+                    -R .comment -R .eh_frame -R .eh_frame_hdr -R .eh_frame_ptr \
+                    -R .jcr -R .note -R .note.ABI-tag -R .note.gnu.build-id \
+                    -R .note.gnu.gold-version -R .note.GNU-stack "$f" >/dev/null 2>&1
+                ;;
+        esac
+    done
+' _ {} +
 
-# Empaquetado final en módulo .xzm
 MODULO_FINAL="$HOME/$ESCRITORIO/$M0DNUM-$MODNAM-$KERNEL_VERSION-$ARCH-$BUILD$TAG.xzm"
 FUENTES_DESTINO="$PRGNAM-$KERNEL_VERSION"
 
@@ -570,7 +566,6 @@ if [ "$MODO_AISLADO" = "TRUE" ]; then
 fi
 WORK_DIR=""
 
-# Garantizar enlaces simbólicos válidos build y source dentro del módulo
 if [ -d "$CONTAINER/lib/modules/$KERNEL_VERSION" ]; then
     ln -sfn "/usr/src/$FUENTES_DESTINO" "$CONTAINER/lib/modules/$KERNEL_VERSION/build"
     ln -sfn "/usr/src/$FUENTES_DESTINO" "$CONTAINER/lib/modules/$KERNEL_VERSION/source"
@@ -585,13 +580,9 @@ fi
 rm -rf "$CONTAINER"
 CONTAINER=""
 
-# Eliminar el archivo comprimido descargado tras empaquetar con éxito
 rm -f "/usr/src/$ARCHIVO_TAR"
-
-# Marcar el proceso de empaquetado como completado con éxito
 PROCESO_COMPLETADO="TRUE"
 
-# Cálculo exacto del tiempo total empleado
 SEGUNDOS_TOTALES=$(( $(date +%s) - COMIENZO ))
 HORAS=$(( SEGUNDOS_TOTALES / 3600 ))
 MINUTOS=$(( (SEGUNDOS_TOTALES % 3600) / 60 ))
@@ -600,7 +591,6 @@ TIEMPO=$(printf "%02d:%02d:%02d" "$HORAS" "$MINUTOS" "$SEGUNDOS")
 
 printf "\n%bTiempo empleado%b: %s%b\n\n" "$AMARILLO" "$BLANCO" "$TIEMPO" "$RESET"
 
-# Si no es Wifislax o está corriendo en modo Live, terminar aquí
 if [ ! -f /etc/wifislax-version ] || [ -d /mnt/live ]; then
     printf "%bMódulo guardado en: %b%s%b\n" "$VERDE" "$BLANCO" "$MODULO_FINAL" "$RESET"
     printf "%bKernel guardado en: %b%s/%s/%s%b\n" "$VERDE" "$BLANCO" "$HOME" "$ESCRITORIO" "$VMLINUZ" "$RESET"
@@ -608,14 +598,12 @@ if [ ! -f /etc/wifislax-version ] || [ -d /mnt/live ]; then
     exit 0
 fi
 
-# Instalación opcional en Wifislax instalado en disco duro (sin initrd)
 printf "%bPulsa ENTER para instalar el kernel %s en el sistema o Ctrl+C para salir...%b\n" "$AMARILLO" "$KERNEL_VERSION" "$RESET"
 read -r
 
 if [ -f "$MODULO_FINAL" ] && [ -f "$HOME/$ESCRITORIO/$VMLINUZ" ]; then
     printf "\n%bInstalando Kernel %s en el sistema ...%b\n\n" "$VERDE" "$KERNEL_VERSION" "$RESET"
 
-    # Verificar si /boot es una partición separada y asegurarse de que esté montada
     if grep -qE '^[^#].*[[:space:]]/boot[[:space:]]' /etc/fstab && ! mountpoint -q /boot 2>/dev/null; then
         printf "%bMontando partición /boot...%b\n" "$CYAN" "$RESET"
         mount /boot || {
@@ -627,7 +615,6 @@ if [ -f "$MODULO_FINAL" ] && [ -f "$HOME/$ESCRITORIO/$VMLINUZ" ]; then
     xzm2dir "$MODULO_FINAL" /
     cp -f "$HOME/$ESCRITORIO/$VMLINUZ" "/boot/vmlinuz-${KERNEL_VERSION}"
 
-    # Respaldar configuración actual de GRUB antes de regenerar
     if [ -f /boot/grub/grub.cfg ]; then
         cp -f /boot/grub/grub.cfg /boot/grub/grub.cfg.bak
     fi

@@ -19,7 +19,7 @@ esac
 # Eliminamos posibles ficheros viejos de modificaciones de scripts y compilaciones huérfanas anteriores
 rm -rf /opt/wifislax-updaters/*/*~ /usr/src/building-* >/dev/null 2>&1
 
-readonly SCRIPT_VERSION=20261221
+readonly SCRIPT_VERSION=20261223
 
 # Configuración de colores (segura para cualquier terminal)
 if [ -t 1 ] && command -v tput >/dev/null 2>&1 && [ "$(tput colors 2>/dev/null || echo 0)" -ge 8 ]; then
@@ -255,10 +255,6 @@ if command -v ccache >/dev/null 2>&1 && [ ! -d /mnt/live ]; then
     USE_CCACHE="TRUE"
 else
     USE_CCACHE=""
-fi
-
-if [ -n "$USE_CCACHE" ]; then
-    printf "%b[INFO] ccache detectado (%s, máx. %s): acelerando compilación con caché.%b\n" "$VERDE" "$CCACHE_DIR" "$CCACHE_MAXSIZE" "$RESET"
 fi
 
 # Obtener listado oficial estructurado (JSON) desde kernel.org
