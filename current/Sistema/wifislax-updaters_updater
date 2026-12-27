@@ -2,7 +2,7 @@
 
 # Script for www.seguridadwireless.net by vk496 (Optimizado POSIX)
 
-SCRIPT_VERSION=20261221
+SCRIPT_VERSION=20261227
 
 ############################################################
 ## Funciones comunes. Su nombre empieza por f_             ##
@@ -77,7 +77,7 @@ Comment[ge]=Updater/Installer
 Exec=sh -c '"/opt/wifislax-updaters/$_fcd_carpeta/$_fcd_archivo"; exec bash'
 Icon=wifislax-updater
 MimeType=
-Name=$_fcd_prgnam
+Name=$_fcd_prgnam Updater
 Path=/opt/wifislax-updaters/$_fcd_carpeta/
 Terminal=true
 TerminalOptions=
