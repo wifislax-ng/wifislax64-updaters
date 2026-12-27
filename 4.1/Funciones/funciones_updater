@@ -549,29 +549,49 @@ _wget2_monitor() {
     return "$_wm_rc"
 }
 
-# Descarga las fuentes mediante git clone (en color ROSA durante el proceso) o
-# mediante wget2 (descarga continua rápida con indicador limpio en una línea)
-# con fallback automático a wget clásico.
+# Descarga las fuentes mediante git clone optimizado (shallow + blobless
+# --filter=blob:none + descompresión multi-hilo + --progress visible)
+# o mediante wget2/wget para archivos comprimidos.
 f_download() {
     case "$GESTOR" in
         git)
             printf '\n%sClonando repositorio de %s ...%s\n' "$CYAN" "$PRGNAM" "$ROSA"
-            if [ -n "$SOURCES" ]; then
-                rm -rf -- "$SOURCES"
-                if ! git clone --depth 1 --single-branch "$DOWNLOAD" "$SOURCES"; then
-                    printf '%s' "$CIERRE"
-                    exit 1
+            _git_jobs=$(nproc 2>/dev/null || echo 1)
+            _git_dest="$SOURCES"
+            if [ -z "$_git_dest" ]; then
+                _git_dest="${DOWNLOAD##*/}"
+                _git_dest="${_git_dest%.git}"
+            fi
+            [ -n "$_git_dest" ] && rm -rf -- "$_git_dest"
+
+            _git_ok=0
+            if [ -n "$_git_dest" ]; then
+                if git -c index.threads="$_git_jobs" -c pack.threads="$_git_jobs" -c protocol.version=2 \
+                    clone --progress --depth 1 --single-branch --filter=blob:none --no-tags "$DOWNLOAD" "$_git_dest"; then
+                    _git_ok=1
+                else
+                    rm -rf -- "$_git_dest"
+                    if git -c index.threads="$_git_jobs" -c pack.threads="$_git_jobs" -c protocol.version=2 \
+                        clone --progress --depth 1 --single-branch --no-tags "$DOWNLOAD" "$_git_dest"; then
+                        _git_ok=1
+                    fi
                 fi
             else
-                _git_dir="${DOWNLOAD##*/}"
-                _git_dir="${_git_dir%.git}"
-                [ -n "$_git_dir" ] && rm -rf -- "$_git_dir"
-                if ! git clone --depth 1 --single-branch "$DOWNLOAD"; then
-                    printf '%s' "$CIERRE"
-                    exit 1
+                if git -c index.threads="$_git_jobs" -c pack.threads="$_git_jobs" -c protocol.version=2 \
+                    clone --progress --depth 1 --single-branch --filter=blob:none --no-tags "$DOWNLOAD"; then
+                    _git_ok=1
+                elif git -c index.threads="$_git_jobs" -c pack.threads="$_git_jobs" -c protocol.version=2 \
+                    clone --progress --depth 1 --single-branch --no-tags "$DOWNLOAD"; then
+                    _git_ok=1
                 fi
             fi
-            printf '%s' "$CIERRE"
+
+            unset _git_jobs _git_dest
+            printf '%s\n' "$CIERRE"
+            if [ "$_git_ok" -eq 0 ]; then
+                printf '\n%sError al clonar %s.%s\n' "$ROJO" "$DOWNLOAD" "$CIERRE" >&2
+                exit 1
+            fi
             ;;
         *)
             if [ -z "$SOURCES" ]; then
@@ -654,15 +674,16 @@ _clean_bin_pkg() {
 }
 
 # Helper reutilizable: Extrae uno o varios paquetes .rpm en el directorio actual
-# (por defecto dentro de $PKG si se invoca desde ahí) usando rpm2cpio+cpio o bsdtar.
+# (por defecto dentro de $PKG si se invoca desde ahí) mostrando los ficheros
+# extraídos en tiempo real (usando rpm2cpio+cpio -imdv o bsdtar -xvf).
 # Uso: f_extraer_rpm archivo1.rpm [archivo2.rpm ...]
 f_extraer_rpm() {
     for _er_rpm in "$@"; do
         [ -f "$_er_rpm" ] || continue
         if command -v rpm2cpio >/dev/null 2>&1; then
-            rpm2cpio < "$_er_rpm" | cpio -imd --no-absolute-filenames >/dev/null 2>&1 || return 1
+            rpm2cpio < "$_er_rpm" | cpio -imdv --no-absolute-filenames || return 1
         elif command -v bsdtar >/dev/null 2>&1; then
-            bsdtar -xf "$_er_rpm" || return 1
+            bsdtar -xvf "$_er_rpm" || return 1
         else
             printf '%sError: Se requiere rpm2cpio o bsdtar para extraer %s.%s\n' "$ROJO" "$_er_rpm" "$CIERRE"
             return 1
@@ -696,7 +717,7 @@ f_iconos_svg() {
     done
 }
 
-# Descomprime el archivo descargado:
+# Descomprime el archivo descargado mostrando el progreso/archivos extraídos:
 # - Archivos de código fuente (tar, gz, xz, zst, zip, 7z) se extraen en $TMP.
 # - Paquetes binarios (.deb y .rpm) se extraen directamente en $PKG, limpian
 #   restos de Debian/RPM, normalizan permisos a root:root y convierten symlinks
@@ -740,16 +761,16 @@ f_descomprimir() {
                 exit 1
             fi
             case "$_deb_data" in
-                *.xz)  ar p "$TMP/$_desc_file" "$_deb_data" | tar xJ || exit 1 ;;
+                *.xz)  ar p "$TMP/$_desc_file" "$_deb_data" | tar xJv || exit 1 ;;
                 *.zst)
                     if command -v zstd >/dev/null 2>&1; then
-                        ar p "$TMP/$_desc_file" "$_deb_data" | zstd -dc | tar xf - || exit 1
+                        ar p "$TMP/$_desc_file" "$_deb_data" | zstd -dc | tar xvf - || exit 1
                     else
-                        ar p "$TMP/$_desc_file" "$_deb_data" | tar --zstd -x || exit 1
+                        ar p "$TMP/$_desc_file" "$_deb_data" | tar --zstd -xv || exit 1
                     fi
                     ;;
-                *.gz)  ar p "$TMP/$_desc_file" "$_deb_data" | tar xz || exit 1 ;;
-                *)     ar p "$TMP/$_desc_file" "$_deb_data" | tar xf - || exit 1 ;;
+                *.gz)  ar p "$TMP/$_desc_file" "$_deb_data" | tar xzv || exit 1 ;;
+                *)     ar p "$TMP/$_desc_file" "$_deb_data" | tar xvf - || exit 1 ;;
             esac
             _clean_bin_pkg
             ;;
@@ -759,22 +780,23 @@ f_descomprimir() {
             _clean_bin_pkg
             ;;
         *.zip)
-            unzip -q -- "$_desc_file" || exit 1
+            unzip -- "$_desc_file" || exit 1
             ;;
         *.7z)
-            7z x -y -- "$_desc_file" >/dev/null || exit 1
+            7z x -y -- "$_desc_file" || exit 1
             ;;
         *.tar.zst|*.tzst)
             if command -v zstd >/dev/null 2>&1; then
-                zstd -dc -- "$_desc_file" | tar xf - || exit 1
+                zstd -dc -- "$_desc_file" | tar xvf - || exit 1
             else
-                tar xf "$_desc_file" || exit 1
+                tar xvf "$_desc_file" || exit 1
             fi
             ;;
         *)
-            tar xf "$_desc_file" || exit 1
+            tar xvf "$_desc_file" || exit 1
             ;;
     esac
+    printf '\n'
 }
 
 # Localiza y entra en la carpeta de código fuente extraída (soportando rutas

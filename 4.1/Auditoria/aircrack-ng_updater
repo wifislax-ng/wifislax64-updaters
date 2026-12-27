@@ -2,7 +2,7 @@
 
 # Script by www.seguridadwireless.net
 
-SCRIPT_VERSION=20261211
+SCRIPT_VERSION=20261227
 
 ############################################################
 ## Funciones comunes. Su nombre empieza por f_ ##
@@ -51,8 +51,7 @@ f_dependencias
 
 # Configuramos y compilamos
 F_compilar(){
-echo 
-echo "${VERDE}Configurando ...${CIERRE}"
+printf '\n%sConfigurando ...%s\n' "$VERDE" "$CIERRE"
 sleep 1
 
 autoreconf -fiv || exit 1
@@ -73,17 +72,14 @@ PYTHON="/usr/bin/python3" \
   --with-ext-scripts \
   --build=$ARCH-slackware-linux || exit 1
 
-echo 
-echo "${VERDE}Compilando ...${CIERRE}"
+printf '\n%sCompilando ...%s\n' "$VERDE" "$CIERRE"
 sleep 1
 
 make || exit 1
 make DESTDIR="$PKG" install || exit 1
 
 # Creamos el fichero oui directamente en $PKG usando el propio airodump-ng-oui-update
-echo "$VERDE"
-echo "Actualizando aircrack oui.list ...."
-echo "$AMARILLO"
+printf '\n%sActualizando aircrack oui.list...%s\n' "$VERDE" "$CIERRE"
 
 mkdir -p "$PKG/etc/aircrack-ng"
 OUI_UPDATER_TMP="$TMP/airodump-ng-oui-update.tmp"
@@ -93,15 +89,15 @@ if [ -f "$PKG/usr/bin/airodump-ng-oui-update" ]; then
     if grep -q "$PKG/etc/aircrack-ng" "$OUI_UPDATER_TMP"; then
         chmod +x "$OUI_UPDATER_TMP"
         if ( cd "$TMP" && sh "$OUI_UPDATER_TMP" ) && [ -s "$PKG/etc/aircrack-ng/airodump-ng-oui.txt" ]; then
-            echo "${VERDE}Lista OUI actualizada correctamente mediante airodump-ng-oui-update.${CIERRE}"
+            printf '%sLista OUI actualizada correctamente mediante airodump-ng-oui-update.%s\n' "$VERDE" "$CIERRE"
         else
-            echo "${ROJO}Aviso: No se pudo actualizar la lista OUI.${CIERRE}"
+            printf '%sAviso: No se pudo actualizar la lista OUI.%s\n' "$ROJO" "$CIERRE"
         fi
     else
-        echo "${ROJO}Aviso: No se pudo redirigir la ruta en airodump-ng-oui-update.${CIERRE}"
+        printf '%sAviso: No se pudo redirigir la ruta en airodump-ng-oui-update.%s\n' "$ROJO" "$CIERRE"
     fi
 else
-    echo "${ROJO}Aviso: No se encontró airodump-ng-oui-update en $PKG/usr/bin.${CIERRE}"
+    printf '%sAviso: No se encontró airodump-ng-oui-update en %s/usr/bin.%s\n' "$ROJO" "$PKG" "$CIERRE"
 fi
 rm -f "$OUI_UPDATER_TMP" "$TMP/oui.txt"
 }

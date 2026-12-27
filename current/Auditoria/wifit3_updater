@@ -2,7 +2,7 @@
 
 # Script by www.seguridadwireless.net
 
-SCRIPT_VERSION=20261208
+SCRIPT_VERSION=20261227
 
 ############################################################
 ## Funciones comunes. Su nombre empieza por f_ ##
@@ -53,10 +53,10 @@ f_dependencias
 
 # Configuramos y compilamos el código fuente
 F_compilar() {
-printf "$VERDE" '\n%sConfigurando ...%s\n' "$CIERRE"
+printf '\n%sConfigurando ...%s\n' "$VERDE" "$CIERRE"
 sed 's|sbin|bin|g' -i setup.cfg
 
-printf "$VERDE" '\n%sCompilando ...%s\n' "$CIERRE"
+printf '\n%sCompilando ...%s\n' "$VERDE" "$CIERRE"
 python -m build --wheel --no-isolation
 python -m installer --destdir=$PKG dist/*.whl
 }

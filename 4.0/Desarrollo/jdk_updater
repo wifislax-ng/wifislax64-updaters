@@ -2,7 +2,7 @@
 
 # Script by www.seguridadwireless.net
 
-SCRIPT_VERSION=20261127
+SCRIPT_VERSION=20261227
 
 ############################################################
 ## Funciones comunes. Su nombre empieza por f_ ##
@@ -31,12 +31,12 @@ DOWNLOAD=https://download.oracle.com/java/25/latest/$SOURCES
 
 # Descomprimimos el fichero descargado y compilamos
 F_compilar(){
-printf '\n%bConfigurando ...%b\n' "$VERDE" "$CIERRE"
+printf '\n%sConfigurando ...%s\n' "$VERDE" "$CIERRE"
 sleep 1
 
 mkdir -p "$PKG/etc/profile.d" "$PKG/usr/bin" "$PKG/usr/lib${LIBDIRSUFFIX}/$PRGNAM-$VERSION"
 
-printf '\n%bCompilando ...%b\n' "$VERDE" "$CIERRE"
+printf '\n%sCompilando ...%s\n' "$VERDE" "$CIERRE"
 sleep 1
 
 cp -a bin conf include jmods lib "$PKG/usr/lib${LIBDIRSUFFIX}/$PRGNAM-$VERSION/" || exit 1

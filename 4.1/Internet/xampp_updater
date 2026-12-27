@@ -2,7 +2,7 @@
 
 # Script by www.seguridadwireless.net
 
-SCRIPT_VERSION=20261221
+SCRIPT_VERSION=20261227
 
 ############################################################
 ## Funciones comunes. Su nombre empieza por f_ ##
@@ -28,7 +28,7 @@ DOWNLOAD=$WEB/$VERSION/$SOURCES
 # Descomprimimos el fichero descargado y compilamos
 F_compilar(){
 mkdir -p "$PKG/opt" "$PKG/usr/bin" "$PKG/usr/share/applications/wifislax/Servidores"
-printf '\n%bInstalando en directorio temporal ...%b\n' "$VERDE" "$CIERRE"
+printf '\n%sInstalando en directorio temporal ...%s\n' "$VERDE" "$CIERRE"
 sleep 1
 
 [ -x /opt/lampp/lampp ] && /opt/lampp/lampp stop 2>/dev/null
@@ -37,7 +37,7 @@ rm -rf /opt/lampp /tmp/bitrock*.log
 chmod +x "$TMP/$SOURCES"
 "$TMP/$SOURCES" --mode unattended || exit 1
 
-printf '\n%bDeteniendo el servicio xampp y moviendo ficheros ...%b\n' "$AMARILLO" "$CIERRE"
+printf '\n%sDeteniendo el servicio xampp y moviendo ficheros ...%s\n' "$AMARILLO" "$CIERRE"
 /opt/lampp/lampp stop 2>/dev/null
 mv -f /opt/lampp "$PKG/opt/lampp" || exit 1
 rm -f /tmp/bitrock*.log

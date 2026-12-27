@@ -2,7 +2,7 @@
 
 # Script by www.seguridadwireless.net
 
-SCRIPT_VERSION=20261127
+SCRIPT_VERSION=20261227
 SUBCATEGORIA="Editores de video"
 
 ############################################################
@@ -23,8 +23,9 @@ EXTENSION=tar.gz
 GESTOR=wget
 printf '\033]2;%s_updater\007' "$PRGNAM"
 WEB=https://github.com/TypesettingTools/$SRCNAM
-VERSION=$(git ls-remote --tags --refs --sort="v:refname" "$WEB.git" | grep -E 'refs/tags/v?[0-9]+\.[0-9]+(\.[0-9]+)?$' | tail -n 1 | sed -E 's/.*\/v?//')
-SOURCES=v$VERSION.$EXTENSION
+TAG=$(git ls-remote --tags --refs --sort="v:refname" "$WEB.git" | grep -E 'refs/tags/v?[0-9]+\.[0-9]+(\.[0-9]+)?$' | tail -n 1 | sed 's/.*\///')
+VERSION=${TAG#v}
+SOURCES=$TAG.$EXTENSION
 CD=$SRCNAM-$VERSION
 DOWNLOAD=$WEB/archive/refs/tags/$SOURCES
 }
@@ -42,25 +43,25 @@ webkit2gtk4.1
 nanosvg
 wxWidgets
 ffms2
-libuchardet"
+libuchardet
+luajit
+libass
+fftw
+hunspell
+libportal
+pulseaudio
+alsa-lib
+portaudio
+openal-soft"
 f_dependencias
 }
 
 # Descomprimimos el fichero descargado y compilamos
 F_compilar(){
-echo 
-echo "$VERDE"Configurando ..."$CIERRE"
+printf '\n%sConfigurando ...%s\n' "$VERDE" "$CIERRE"
 sleep 1
 
-sed "/subdir('tests')/d" -i meson.build
-echo "#define BUILD_GIT_VERSION_NUMBER ${VERSION//./}" > git_version.h
-echo "#define BUILD_GIT_VERSION_STRING \"${VERSION}\"" >> git_version.h
-echo '#define TAGGED_RELEASE 0' >> git_version.h
-echo '#define INSTALLER_VERSION "0.0.0"' >> git_version.h
-echo '#define RESOURCE_BASE_VERSION 0, 0, 0' >> git_version.h
-
-echo 
-echo "$VERDE"Compilando ..."$CIERRE"
+printf '\n%sCompilando ...%s\n' "$VERDE" "$CIERRE"
 
   CFLAGS="$SLKCFLAGS" \
   CXXFLAGS="$SLKCFLAGS -fpermissive" \
@@ -71,12 +72,10 @@ echo "$VERDE"Compilando ..."$CIERRE"
     --localstatedir=/var \
     --mandir=/usr/man \
     --prefix=/usr \
-    --sysconfdir=/etc \
-    -Dopenal=disabled \
-    -Dportaudio=disabled \
-    -Dsystem_luajit=true \
-    -Denable_update_checker=false \
-    -Dstrip=true || exit 1
+    --sysconfdir=/etc     -Dtests=false     -Dlibpulse=enabled     -Dalsa=enabled     -Dportaudio=enabled     -Dopenal=enabled     -Ddefault_audio_output=auto     -Dsystem_luajit=true     -Denable_update_checker=false || exit 1
+
+printf '#define BUILD_GIT_VERSION_NUMBER %s\n#define BUILD_GIT_VERSION_STRING "%s"\n#define TAGGED_RELEASE 0\n#define INSTALLER_VERSION "0.0.0"\n#define RESOURCE_BASE_VERSION 0, 0, 0\n' \
+  "${VERSION//./}" "${VERSION}" > build/git_version.h
 
 "${NINJA:=ninja}" -C build || exit 1
 DESTDIR="$PKG" $NINJA -C build install || exit 1

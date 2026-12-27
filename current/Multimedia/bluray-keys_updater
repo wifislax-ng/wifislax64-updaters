@@ -2,7 +2,7 @@
 
 # Script by www.seguridadwireless.net
 
-SCRIPT_VERSION=20261127
+SCRIPT_VERSION=20261227
 SUBCATEGORIA="Reproductores multimedia"
 
 ############################################################
@@ -36,8 +36,7 @@ f_dependencias
 
 # Descomprimimos el fichero descargado y compilamos
 F_compilar(){
-echo 
-echo "$VERDE"Creando paquete ..."$CIERRE"
+printf '\n%sCreando paquete ...%s\n' "$VERDE" "$CIERRE"
 install -d "${PKG}/etc/xdg/aacs" || return 1
 install -Dm644 "${TMP}/keydb.cfg" "${PKG}/etc/xdg/aacs/KEYDB.cfg" || return 1
 }

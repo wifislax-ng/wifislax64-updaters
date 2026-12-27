@@ -2,7 +2,7 @@
 
 # Script by www.seguridadwireless.net
 
-SCRIPT_VERSION=20261127
+SCRIPT_VERSION=20261227
 
 ############################################################
 ## Funciones comunes. Su nombre empieza por f_ ##
@@ -35,10 +35,9 @@ f_dependencias
 
 # Descomprimimos el fichero descargado y compilamos
 F_compilar(){
-echo
-echo "${VERDE}Aplicando parches ...${CIERRE}"
+printf '\n%sAplicando parches ...%s\n' "$VERDE" "$CIERRE"
 mkdir -p "$TMP/parches"
-echo "
+printf '%s\n' "
 /Td6WFoAAATm1rRGAgAhARYAAAB0L+Wj4C3/CtldACIZSGbtYocueB74Yeynd9EqaOAmhmXuzpVr
 NzwuxoQyQUE/oXRSHdfLdBkaM/sOY0l+BIiEL68/8Z0H+yTJFuCoypwqupnwPPAkmhZDZwuIEi7N
 5XEGdO2WRhECmbdPPnvDGLwmpNTPX093CXmOb3c7jGXWzOauF9EVd3Stj01892+DonwrfIOogYfD
@@ -92,12 +91,11 @@ L8aqZ19qULuT6NaLfvSPBBOt76BBEoixh5JAi5topo01nz0kxqa2DtO+NJGaebrTd9V9Y9NMLGCD
 
 tar xf "$TMP/patches.txz" -C "$TMP/parches" || exit 1
 find "$TMP/parches" -type f -name "*.patch" | sort | xargs -r -n 1 sh -c '
-echo "  -> Aplicando $(basename "$1")"
+printf "  -> Aplicando %s\n" "$(basename "$1")"
 patch -p1 --forward --batch < "$1" || exit 255
 ' _ || exit 1
 
-echo
-echo "${VERDE}Compilando ...${CIERRE}"
+printf '\n%sCompilando ...%s\n' "$VERDE" "$CIERRE"
 sed -e 's|/usr/local|/usr|g' -e 's|/local||g' -e 's|sbin|bin|g' -i Makefile src/Makefile || exit 1
 sed -i "s|^CFLAGS *[:?]\?=|CFLAGS += $SLKCFLAGS |" src/Makefile || exit 1
 make || exit 1

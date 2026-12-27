@@ -2,7 +2,7 @@
 
 # Script by www.seguridadwireless.net
 
-SCRIPT_VERSION=20261221
+SCRIPT_VERSION=20261227
 
 ############################################################
 ## Funciones comunes. Su nombre empieza por f_ ##
@@ -35,7 +35,7 @@ f_dependencias
 
 # Descomprimimos el fichero descargado y compilamos
 F_compilar(){
-printf '\n%bConfigurando ...%b\n' "$VERDE" "$CIERRE"
+printf '\n%sConfigurando ...%s\n' "$VERDE" "$CIERRE"
 
 CFLAGS="$SLKCFLAGS" \
 CXXFLAGS="$SLKCFLAGS" \
@@ -50,7 +50,7 @@ CXXFLAGS="$SLKCFLAGS" \
   --disable-doxygen-doc \
   --disable-doxygen-man || exit 1
 
-printf '\n%bCompilando ...%b\n' "$VERDE" "$CIERRE"
+printf '\n%sCompilando ...%s\n' "$VERDE" "$CIERRE"
 
 make || exit 1
 make DESTDIR="$PKG" install || exit 1

@@ -2,7 +2,7 @@
 
 # Script by www.seguridadwireless.net
 
-SCRIPT_VERSION=20261127
+SCRIPT_VERSION=20261227
 
 ############################################################
 ## Funciones comunes. Su nombre empieza por f_ ##
@@ -35,9 +35,8 @@ f_dependencias
 
 # Descomprimimos el fichero descargado y compilamos
 F_compilar(){
-echo
-echo "${VERDE}Aplicando parches ...${CIERRE}"
-echo "
+printf '\n%sAplicando parches ...%s\n' "$VERDE" "$CIERRE"
+printf '%s\n' "
 /Td6WFoAAATm1rRGBMDME4BQIQEWAAAAAAAAAPs5TUjgJ/8JxF0AOBhK7sUvmfqm+Dvjl2mDODO3
 KOXOdq6n8p8Xsx3K9TAO7GVZnvLAUgI11+yHNTeCY5SFdljmnFP1oEISVUtbexqw63XynAgTfxEt
 op5dWDQRLfnH43VhpxOtnobfV+5Hn/+lWIyTn8kWXGJZs5gpXCFz/fjlPmzspNlJhK0F2qPTRlnv
@@ -88,7 +87,7 @@ AAAAAARZWg==" | base64 -d > "$TMP/patches.txz" || exit 1
 tar xf "$TMP/patches.txz" >/dev/null 2>&1 || exit 1
 
       for p in patches/drop-libgnome.patch patches/drop-gconf.patch; do
-          echo "  -> Aplicando $(basename "$p")"
+          printf '  -> Aplicando %s\n' "$(basename "$p")"
           patch -Np1 --forward --batch -i "$p" || exit 1
       done
 
@@ -99,8 +98,7 @@ s/install gksu/install polkit/' src/mainwindow.c || exit 1
 intltoolize --force --copy --automake >/dev/null 2>&1 || exit 1
 autoreconf -fi || exit 1
 
-echo
-echo "${VERDE}Configurando ...${CIERRE}"
+printf '\n%sConfigurando ...%s\n' "$VERDE" "$CIERRE"
 CFLAGS="$SLKCFLAGS" \
 CXXFLAGS="$SLKCFLAGS" \
 ./configure \
@@ -111,8 +109,7 @@ CXXFLAGS="$SLKCFLAGS" \
 --mandir=/usr/man \
 --build=$ARCH-slackware-linux || exit 1
 
-echo
-echo "${VERDE}Compilando ...${CIERRE}"
+printf '\n%sCompilando ...%s\n' "$VERDE" "$CIERRE"
 make || exit 1
 make install DESTDIR="$PKG" || exit 1
 

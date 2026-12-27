@@ -2,7 +2,7 @@
 
 # Script by www.seguridadwireless.net
 
-SCRIPT_VERSION=20261222
+SCRIPT_VERSION=20261227
 SUBCATEGORIA="Editores de video"
 
 ############################################################
@@ -46,8 +46,7 @@ f_dependencias
 
 # Descomprimimos el fichero descargado y compilamos
 F_compilar(){
-echo 
-echo "$VERDE"Compilando ..."$CIERRE"
+printf '\n%sCompilando ...%s\n' "$VERDE" "$CIERRE"
 sleep 1
  
 sed -i 's|0.19|1.0|' avidemux_plugins/ADM_videoFilters6/ass/CMakeLists.txt 2>/dev/null || true
@@ -68,8 +67,7 @@ for size in 16 24 32 48; do
     else
         SHARP_OPTS=(-filter Lanczos -resize "${size}x${size}" -unsharp 0x0.5+0.5+0.008)
     fi
-    convert avidemux_icon.png "${SHARP_OPTS[@]}" -strip -define png:compression-level=9 \
-        "$PKG/usr/share/icons/hicolor/${size}x${size}/apps/avidemux.png" || exit 1
+    convert avidemux_icon.png "${SHARP_OPTS[@]}" -strip -define png:compression-level=9         "$PKG/usr/share/icons/hicolor/${size}x${size}/apps/avidemux.png" || exit 1
 done
 
 make -C buildQt5 DESTDIR="$PKG" install || exit 1

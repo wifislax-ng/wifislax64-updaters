@@ -2,7 +2,7 @@
 
 # Script by www.seguridadwireless.net
 
-SCRIPT_VERSION=20261214
+SCRIPT_VERSION=20261227
 
 ############################################################
 ## Funciones comunes. Su nombre empieza por f_ ##
@@ -60,7 +60,7 @@ F_download(){
 	cd "$TMP" || exit 1
 	printf '%s\n' "$ELGRANARCHIVO" > "$TMP/PACKAGES.TXT"
 	TOTAL=$(printf '%s\n' "$LOSGRANDESJUEGOS" | grep -c .)
-	printf '%bSe han detectado %b%s%b paquetes...%b\n' "$CYAN" "$ROJO" "$TOTAL" "$CYAN" "$CIERRE"
+	printf '%sSe han detectado %s%s%s paquetes...%s\n' "$CYAN" "$ROJO" "$TOTAL" "$CYAN" "$CIERRE"
 	lacuenta=1
 	for JUEGO in $LOSGRANDESJUEGOS; do
 		LAGRANRUTA=$(grep -E "PACKAGE NAME:[[:space:]]+$JUEGO$" -A1 "$TMP/PACKAGES.TXT" | grep "PACKAGE LOCATION:" | awk '{print $3}' | sed 's|^\./||')
@@ -68,7 +68,7 @@ F_download(){
 		_rest_juego="${JUEGO#"${PRGNAM_JUEGO}-"}"
 		VERSION_JUEGO="${_rest_juego%-*-*}"
 		if [ ! -f "$TMP/$JUEGO" ]; then
-			printf '\n%bDescargando source nº %b%s/%s%b de %s-%s%b\n' "$CYAN" "$ROJO" "$lacuenta" "$TOTAL" "$CYAN" "$PRGNAM_JUEGO" "$VERSION_JUEGO" "$CIERRE"
+			printf '\n%sDescargando source nº %s%s/%s%s de %s-%s%s\n' "$CYAN" "$ROJO" "$lacuenta" "$TOTAL" "$CYAN" "$PRGNAM_JUEGO" "$VERSION_JUEGO" "$CIERRE"
 			wget -N -L -c -q --show-progress --no-passive-ftp "$WEB/$LAGRANRUTA/$JUEGO" || exit 1
 		fi
 		lacuenta=$((lacuenta + 1))
@@ -78,7 +78,7 @@ F_download(){
 
 # Descomprimimos los paquetes en $PKG conservando los logs individuales
 F_compilar(){
-	printf '\n%bDescomprimiendo ...%b\n' "$VERDE" "$CIERRE"
+	printf '\n%sDescomprimiendo ...%s\n' "$VERDE" "$CIERRE"
 	sleep 1
 	for JUEGO in $LOSGRANDESJUEGOS; do
 		installpkg --root "$PKG" "$TMP/$JUEGO" || exit 1

@@ -54,10 +54,10 @@ DOWNLOAD=
 
 # Configuramos y compilamos el código fuente
 F_compilar() {
-printf "$VERDE" '\n%sConfigurando ...%s\n' "$CIERRE"
+printf '\n%sConfigurando ...%s\n' "$VERDE" "$CIERRE"
 
 
-printf "$VERDE" '\n%sCompilando ...%s\n' "$CIERRE"
+printf '\n%sCompilando ...%s\n' "$VERDE" "$CIERRE"
 
 }
 

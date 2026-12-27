@@ -2,7 +2,7 @@
 
 # Script by www.seguridadwireless.net
 
-SCRIPT_VERSION=20261127
+SCRIPT_VERSION=20261227
 
 ############################################################
 ## Funciones comunes. Su nombre empieza por f_ ##
@@ -72,7 +72,7 @@ f_dependencias
 # Parcheamos, configuramos y compilamos
 F_compilar(){
 if ! grep -q "errno == EACCES" arp-scan.c 2>/dev/null; then
-    echo "${VERDE}El parche es necesario para esta version ($VERSION). Aplicando parche EACCES ...${CIERRE}"
+    printf '%sEl parche es necesario para esta version (%s). Aplicando parche EACCES ...%s\n' "$VERDE" "$VERSION" "$CIERRE"
     patch -p1 << 'EOF' || exit 1
 diff --git a/arp-scan.c b/arp-scan.c
 index 04bba56..a7babe5 100644
@@ -89,11 +89,10 @@ index 04bba56..a7babe5 100644
        }
 EOF
 else
-    echo "${AMARILLO}Parche innecesario: esta version ($VERSION) de $PRGNAM ya incluye el arreglo EACCES.${CIERRE}"
+    printf '%sParche innecesario: esta version (%s) de %s ya incluye el arreglo EACCES.%s\n' "$AMARILLO" "$VERSION" "$PRGNAM" "$CIERRE"
 fi
 
-echo 
-echo "${VERDE}Configurando ...${CIERRE}"
+printf '\n%sConfigurando ...%s\n' "$VERDE" "$CIERRE"
 sleep 1
 
 autoreconf -fiv || exit 1
@@ -105,15 +104,14 @@ CFLAGS="$SLKCFLAGS" \
   --sysconfdir=/etc \
   --build=$ARCH-slackware-linux || exit 1
 
-echo 
-echo "${VERDE}Compilando ...${CIERRE}"
+printf '\n%sCompilando ...%s\n' "$VERDE" "$CIERRE"
 sleep 1
 make || exit 1
 make DESTDIR="$PKG" install || exit 1
 
 # Verificacion de integridad del binario compilado
 "$PKG/usr/bin/arp-scan" --version >/dev/null 2>&1 || {
-    echo "${ROJO}Error: El binario arp-scan compilado no funciona o le faltan librerias.${CIERRE}"
+    printf '%sError: El binario arp-scan compilado no funciona o le faltan librerias.%s\n' "$ROJO" "$CIERRE"
     exit 1
 }
 
@@ -123,7 +121,7 @@ mkdir -p "$OUI_DIR"
 OUI_FILE="$PKG/usr/share/arp-scan/ieee-oui.txt"
 
 if [ -x "$PKG/usr/bin/get-oui" ]; then
-    echo "${VERDE}Actualizando bases de datos OUI de arp-scan ...${CIERRE}"
+    printf '%sActualizando bases de datos OUI de arp-scan ...%s\n' "$VERDE" "$CIERRE"
     [ -f "$OUI_FILE" ] && cp "$OUI_FILE" "${OUI_FILE}.orig"
 
     UA="Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0"
@@ -146,9 +144,9 @@ if [ -x "$PKG/usr/bin/get-oui" ]; then
     VALID_LINES=$(grep -cE '^[0-9A-F]{6,9}[[:space:]]' "$OUI_FILE" 2>/dev/null)
     if [ "${VALID_LINES:-0}" -gt 30000 ]; then
         rm -f "${OUI_FILE}.orig" "${OUI_FILE}.bak"
-        echo "${VERDE}Base de datos OUI actualizada correctamente ($VALID_LINES entradas).${CIERRE}"
+        printf '%sBase de datos OUI actualizada correctamente (%s entradas).%s\n' "$VERDE" "$VALID_LINES" "$CIERRE"
     else
-        echo "${AMARILLO}Aviso: Descarga incompleta de la IEEE. Restaurando base por defecto.${CIERRE}"
+        printf '%sAviso: Descarga incompleta de la IEEE. Restaurando base por defecto.%s\n' "$AMARILLO" "$CIERRE"
         [ -f "${OUI_FILE}.orig" ] && mv "${OUI_FILE}.orig" "$OUI_FILE"
         rm -f "${OUI_FILE}.bak"
     fi

@@ -2,7 +2,7 @@
 
 # Script by www.seguridadwireless.net
 
-SCRIPT_VERSION=20261212
+SCRIPT_VERSION=20261227
 
 ############################################################
 ## Funciones comunes. Su nombre empieza por f_ ##
@@ -37,7 +37,7 @@ f_dependencias
 
 # Configuramos y compilamos el código fuente
 F_compilar() {
-printf '%s\nConfigurando ...%s\n' "$VERDE" "$CIERRE"
+printf '\n%sConfigurando ...%s\n' "$VERDE" "$CIERRE"
 
 sed -E 's|(= -pipe)|+\1|g' -i Makefile
 sed 's|-g3 -ggdb||g' -i Makefile
@@ -45,7 +45,7 @@ sed '/clang/d' -i Makefile
 sed -E "s|(cowpatty\.c -o|genpmk\.c -o)|${LDFLAGS} \1|g" -i Makefile
 sed -E -i 's/void cleanup\((void)?\)/void cleanup(int signum)/' cowpatty.c genpmk.c
 
-printf '%s\nCompilando ...%s\n' "$VERDE" "$CIERRE"
+printf '\n%sCompilando ...%s\n' "$VERDE" "$CIERRE"
 
 make all
 make DESTDIR="$PKG" BINDIR=/usr/bin install

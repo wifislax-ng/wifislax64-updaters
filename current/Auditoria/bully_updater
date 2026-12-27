@@ -2,7 +2,7 @@
 
 # Script by www.seguridadwireless.net
 
-SCRIPT_VERSION=20261127
+SCRIPT_VERSION=20261227
 
 ############################################################
 ## Funciones comunes. Su nombre empieza por f_ ##
@@ -22,8 +22,8 @@ GESTOR=curl
 printf '\033]2;%s_updater\007' "$PRGNAM"
 WEB=https://github.com/kimocoder/$PRGNAM
 VERSION=$(curl -sL "$WEB/tags" | grep -oE '/releases/tag/v?[0-9][^"]*' | sed -E 's|.*/tag/v?||' | tr '-' '.' | sort -V | tail -n 1)
-SOURCES=$(echo "$VERSION" | sed 's/\.\([^.]*\)$/-\1/').$EXTENSION
-CD=$PRGNAM-$(echo "$VERSION" | sed 's/\.\([^.]*\)$/-\1/')
+SOURCES=$(printf '%s' "$VERSION" | sed 's/\.\([^.]*\)$/-\1/').$EXTENSION
+CD=$PRGNAM-$(printf '%s' "$VERSION" | sed 's/\.\([^.]*\)$/-\1/')
 DOWNLOAD=$WEB/archive/refs/tags/$SOURCES
 }
 
@@ -35,7 +35,7 @@ f_dependencias
 
 # Descomprimimos el fichero descargado y compilamos
 F_compilar(){ 
-echo "${VERDE}Compilando ...${CIERRE}"
+printf '%sCompilando ...%s\n' "$VERDE" "$CIERRE"
 make -C src CC="gcc $SLKCFLAGS -fcommon" || exit 1
 make -C src install DESTDIR="${PKG}" prefix=/usr || exit 1
 }
