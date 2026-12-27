@@ -27,30 +27,16 @@ SOURCES=$SRCNAM.$EXTENSION
 DOWNLOAD=https://download.teamviewer.com/download/linux/$SOURCES
 }
 
-# Descomprimimos el fichero descargado y compilamos
+# Configuramos y empaquetamos
 F_compilar(){
-printf '\n%bDescomprimiendo ...%b\n' "$VERDE" "$CIERRE"
-sleep 1
 cd "$PKG" || exit 1
-ar p "$TMP/$SOURCES" data.tar.xz | tar xJ || exit 1
 
-# Creamos simbolicos
-find . -lname '/*' | while IFS= read -r link; do
-  target=$(readlink "$link")
-  link=${link#./}
-  root=$(printf '%s' "$link" | sed -E 's|[^/](.[^/]*)|..|g'); root=${root#/}; root=${root%..}
-  rm -f "$link"
-  ln -s "$root${target#/}" "$link"
-done
-
-# Linkeamos iconos en hicolor
-for size in 16 20 24 32 48 256; do
-  if [ -f "$PKG/opt/teamviewer/tv_bin/desktop/teamviewer_${size}.png" ]; then
-    mkdir -p "$PKG/usr/share/icons/hicolor/${size}x${size}/apps"
-    ln -sf "../../../../../opt/teamviewer/tv_bin/desktop/teamviewer_${size}.png" \
-      "$PKG/usr/share/icons/hicolor/${size}x${size}/apps/TeamViewer.png"
-  fi
-done
+# Preparamos SVG maestro y generamos iconos PNG nitidos en hicolor
+SVG_ICON=$(find "$PKG/opt/teamviewer" -type f -name "*.svg" | head -n 1)
+if [ -n "$SVG_ICON" ]; then
+  rm -f "$PKG/usr/share/icons/hicolor/scalable/apps/"*teamviewer*.svg 2>/dev/null || true
+  f_iconos_svg "$SVG_ICON" "TeamViewer"
+fi
 
 # Creamos nuestro desktop con soporte root (teamviewer -r) y lo enlazamos
 cat << 'EOF' > "$PKG/opt/teamviewer/tv_bin/desktop/com.teamviewer.TeamViewer.desktop"
@@ -83,6 +69,9 @@ teamviewerd_start() {
 
 teamviewerd_stop() {
   printf 'Terminating TeamViewer Daemon\n'
+  if [ -x /opt/teamviewer/tv_bin/teamviewerd ]; then
+    /opt/teamviewer/tv_bin/teamviewerd --daemon stop >/dev/null 2>&1 || true
+  fi
   killall teamviewerd 2>/dev/null || true
 }
 
@@ -110,11 +99,11 @@ EOF
 chmod 755 "$PKG/etc/rc.d/rc.teamviewerd"
 
 # Strip a todo menos libicudata o no funcionara el programa
-find "$PKG" -print0 | xargs -0 file | grep -v -e 'libicudata' | grep -e "executable" -e "shared object" | grep ELF \
-  | cut -f 1 -d : | xargs strip --strip-unneeded 2> /dev/null || true
-  
-# Esta carpeta de debian no la necesitamos
-rm -rf "$PKG/etc/apt/"
+find "$PKG" -type f ! -name '*libicudata*' -exec file -F '::' {} + \
+  | grep -E '::.*(executable|shared object).*ELF' \
+  | sed 's/::.*//' \
+  | tr '\n' '\0' \
+  | xargs -0 -r strip --strip-unneeded 2>/dev/null || true
 }
 
 ###################################
@@ -138,7 +127,9 @@ f_versionInstalada
 f_directorioTemporal
 # 9. Descargamos sources
 f_download
-# 10. Configuramos y compilamos
+# 10. Descomprimimos sources
+f_descomprimir
+# 11. Configuramos y compilamos
 F_compilar
-# 11. Creamos paquete (xzm/txz), instalamos, limpiamos y salimos
+# 12. Creamos paquete (xzm/txz), instalamos, limpiamos y salimos
 f_tareasFinales

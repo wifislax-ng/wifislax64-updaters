@@ -7,7 +7,7 @@
 # ==============================================================================
 # Define la versión interna de la librería y marca la marca de tiempo inicial
 # para calcular al final cuánto ha tardado todo el proceso de compilación.
-FUNCIONES_VERSION=20261210
+FUNCIONES_VERSION=20261227
 COMIENZO=${COMIENZO:-$(date +%s)}
 
 # Comprueba si la salida estándar (descriptor 1) es una terminal interactiva (TTY).
@@ -491,10 +491,67 @@ f_strip() {
 }
 
 # ==============================================================================
-# 13. DESCARGA Y EXTRACCIÓN DEL CÓDIGO FUENTE
+# 13. DESCARGA Y EXTRACCIÓN DEL CÓDIGO FUENTE / PAQUETES BINARIOS
 # ==============================================================================
+# Helper interno: Ejecuta wget2 en modo flujo continuo (sin chunks de 2M que
+# generan cientos de peticiones HTTP 206) y muestra en una sola línea limpia
+# el nombre del fichero, porcentaje (si se conoce), tamaño y velocidad media.
+_wget2_monitor() {
+    _wm_url="$1"
+    _wm_out="$2"
+
+    _wm_total=$(curl -sIL --connect-timeout 5 --max-time 10 "$_wm_url" 2>/dev/null \
+        | awk 'tolower($1)=="content-length:" {val=$2} END {gsub(/\r/, "", val); print val+0}')
+
+    wget2 --tries=3 --timeout=15 -q "$_wm_url" -O "$_wm_out" >/dev/null 2>&1 &
+    _wm_pid=$!
+
+    _wm_t0=$(date +%s)
+    while kill -0 "$_wm_pid" 2>/dev/null; do
+        sleep 1
+        kill -0 "$_wm_pid" 2>/dev/null || break
+        if [ -f "$_wm_out" ]; then
+            _wm_cur_bytes=$(wc -c < "$_wm_out" 2>/dev/null || echo 0)
+            _wm_now=$(date +%s)
+            _wm_elapsed=$(( _wm_now - _wm_t0 ))
+            [ "$_wm_elapsed" -lt 1 ] && _wm_elapsed=1
+
+            _wm_mb=$(awk -v b="$_wm_cur_bytes" 'BEGIN {printf "%.1f", b/1048576}')
+            _wm_spd=$(awk -v b="$_wm_cur_bytes" -v s="$_wm_elapsed" 'BEGIN {
+                rate = b / s;
+                if (rate >= 1048576) printf "%.2f MB/s", rate/1048576;
+                else printf "%.0f KB/s", rate/1024;
+            }')
+
+            if [ "${_wm_total:-0}" -gt 0 ]; then
+                _wm_pct=$(( _wm_cur_bytes * 100 / _wm_total ))
+                [ "$_wm_pct" -gt 99 ] && _wm_pct=99
+                _wm_tot_mb=$(awk -v t="$_wm_total" 'BEGIN {printf "%.1f", t/1048576}')
+                printf '\r\033[K%s%s%s  %s%s%%%s (%s/%s MB)  %s%s%s' \
+                    "$BLANCO" "$_wm_out" "$CIERRE" "$AMARILLO" "$_wm_pct" "$CIERRE" "$_wm_mb" "$_wm_tot_mb" "$VERDE" "$_wm_spd" "$CIERRE"
+            else
+                printf '\r\033[K%s%s%s  (%s MB)  %s%s%s' \
+                    "$BLANCO" "$_wm_out" "$CIERRE" "$_wm_mb" "$VERDE" "$_wm_spd" "$CIERRE"
+            fi
+        fi
+    done
+
+    wait "$_wm_pid"
+    _wm_rc=$?
+    if [ "$_wm_rc" -eq 0 ] && [ -s "$_wm_out" ]; then
+        _wm_final_bytes=$(wc -c < "$_wm_out" 2>/dev/null || echo 0)
+        _wm_final_mb=$(awk -v b="$_wm_final_bytes" 'BEGIN {printf "%.1f", b/1048576}')
+        printf '\r\033[K%s%s%s  %s100%%%s (%s MB)  %sCOMPLETADO%s\n' \
+            "$BLANCO" "$_wm_out" "$CIERRE" "$VERDE" "$CIERRE" "$_wm_final_mb" "$VERDE" "$CIERRE"
+    else
+        printf '\r\033[K'
+    fi
+    return "$_wm_rc"
+}
+
 # Descarga las fuentes mediante git clone (en color ROSA durante el proceso) o
-# mediante wget con reintentos, verificando que el archivo resultante no esté vacío.
+# mediante wget2 (descarga continua rápida con indicador limpio en una línea)
+# con fallback automático a wget clásico.
 f_download() {
     case "$GESTOR" in
         git)
@@ -523,21 +580,127 @@ f_download() {
                 [ -z "$SOURCES" ] && SOURCES="${PRGNAM}-${VERSION}.${EXTENSION:-tar.gz}"
             fi
 
-            printf '\n%sDescargando fuentes de %s-%s ...%s\n' "$CYAN" "$PRGNAM" "$VERSION" "$ROSA"
+            printf '\n%sDescargando fuentes de %s-%s ...%s\n\n' "$CYAN" "$PRGNAM" "$VERSION" "$CIERRE"
             rm -f -- "$SOURCES"
-            if ! wget -L --tries=3 --timeout=15 -q --show-progress "$DOWNLOAD" -O "$SOURCES" || [ ! -s "$SOURCES" ]; then
+
+            _dl_ok=0
+            if command -v wget2 >/dev/null 2>&1; then
+                if _wget2_monitor "$DOWNLOAD" "$SOURCES" && [ -s "$SOURCES" ]; then
+                    _dl_ok=1
+                else
+                    rm -f -- "$SOURCES"
+                fi
+            fi
+
+            if [ "$_dl_ok" -eq 0 ]; then
+                printf '%s' "$ROSA"
+                if wget -L --tries=3 --timeout=15 -q --show-progress "$DOWNLOAD" -O "$SOURCES" && [ -s "$SOURCES" ]; then
+                    _dl_ok=1
+                fi
                 printf '%s' "$CIERRE"
+            fi
+
+            if [ "$_dl_ok" -eq 0 ] || [ ! -s "$SOURCES" ]; then
                 rm -f -- "$SOURCES"
                 printf '\n%sError al descargar %s.%s\n' "$ROJO" "$DOWNLOAD" "$CIERRE" >&2
                 exit 1
             fi
-            printf '%s' "$CIERRE"
             ;;
     esac
 }
 
-# Descomprime el archivo descargado (tar, gz, xz, zst, zip o 7z) limpiando
-# previamente carpetas de extracciones anteriores en $TMP (salvo $PKG).
+# Helper interno: Convierte enlaces simbólicos absolutos (/*) dentro de $PKG
+# a enlaces relativos dentro del árbol del paquete (100% POSIX).
+_fix_pkg_symlinks() {
+    (
+        cd "$PKG" || exit 1
+        find . -type l | while IFS= read -r _sl_link; do
+            _sl_target=$(readlink "$_sl_link")
+            case "$_sl_target" in
+                /*)
+                    _sl_rel_link="${_sl_link#./}"
+                    _sl_dir="${_sl_rel_link%/*}"
+                    _sl_prefix=""
+                    if [ "$_sl_dir" != "$_sl_rel_link" ]; then
+                        _sl_tmp="$_sl_dir"
+                        while [ -n "$_sl_tmp" ]; do
+                            _sl_prefix="../$_sl_prefix"
+                            case "$_sl_tmp" in
+                                */*) _sl_tmp="${_sl_tmp#*/}" ;;
+                                *)   _sl_tmp="" ;;
+                            esac
+                        done
+                    fi
+                    rm -f "$_sl_link"
+                    ln -s "${_sl_prefix}${_sl_target#/}" "$_sl_link"
+                    ;;
+            esac
+        done
+    )
+}
+
+# Helper interno: Limpia directorios residuales propios de Debian/RPM
+# que no aplican en Slackware/Wifislax y normaliza propietario root:root.
+_clean_bin_pkg() {
+    rm -rf -- \
+        "$PKG/etc/apt" \
+        "$PKG/usr/share/lintian" \
+        "$PKG/usr/share/linda" \
+        "$PKG/usr/share/bug" \
+        "$PKG/usr/share/doc-base"
+    find "$PKG" -depth -type d -empty -delete 2>/dev/null || true
+    chown -R root:root "$PKG"
+    _fix_pkg_symlinks
+}
+
+# Helper reutilizable: Extrae uno o varios paquetes .rpm en el directorio actual
+# (por defecto dentro de $PKG si se invoca desde ahí) usando rpm2cpio+cpio o bsdtar.
+# Uso: f_extraer_rpm archivo1.rpm [archivo2.rpm ...]
+f_extraer_rpm() {
+    for _er_rpm in "$@"; do
+        [ -f "$_er_rpm" ] || continue
+        if command -v rpm2cpio >/dev/null 2>&1; then
+            rpm2cpio < "$_er_rpm" | cpio -imd --no-absolute-filenames >/dev/null 2>&1 || return 1
+        elif command -v bsdtar >/dev/null 2>&1; then
+            bsdtar -xf "$_er_rpm" || return 1
+        else
+            printf '%sError: Se requiere rpm2cpio o bsdtar para extraer %s.%s\n' "$ROJO" "$_er_rpm" "$CIERRE"
+            return 1
+        fi
+    done
+    return 0
+}
+
+# Helper opcional para scripts: Genera iconos PNG en hicolor (16..256) y
+# copia el SVG maestro a scalable a partir de un archivo .svg dado.
+# Uso: f_iconos_svg "/ruta/al/icono.svg" "NombreIcono"
+f_iconos_svg() {
+    _is_svg="$1"
+    _is_name="${2:-$PRGNAM}"
+    [ -z "$_is_svg" ] || [ ! -f "$_is_svg" ] && return 1
+
+    mkdir -p "$PKG/usr/share/icons/hicolor/scalable/apps"
+    cp -f "$_is_svg" "$PKG/usr/share/icons/hicolor/scalable/apps/${_is_name}.svg"
+
+    for _is_size in 16 20 24 32 48 64 128 256; do
+        _is_dest="$PKG/usr/share/icons/hicolor/${_is_size}x${_is_size}/apps"
+        mkdir -p "$_is_dest"
+        if command -v rsvg-convert >/dev/null 2>&1; then
+            rsvg-convert -a -w "$_is_size" -h "$_is_size" "$_is_svg" -o "${_is_dest}/${_is_name}.png"
+            if command -v magick >/dev/null 2>&1; then
+                magick "${_is_dest}/${_is_name}.png" -background none -gravity center -extent "${_is_size}x${_is_size}" -strip -define png:compression-level=9 "${_is_dest}/${_is_name}.png"
+            fi
+        elif command -v magick >/dev/null 2>&1; then
+            magick -background none -density 384 "$_is_svg" -resize "${_is_size}x${_is_size}" -gravity center -extent "${_is_size}x${_is_size}" -strip -define png:compression-level=9 "PNG32:${_is_dest}/${_is_name}.png"
+        fi
+    done
+}
+
+# Descomprime el archivo descargado:
+# - Archivos de código fuente (tar, gz, xz, zst, zip, 7z) se extraen en $TMP.
+# - Paquetes binarios (.deb y .rpm) se extraen directamente en $PKG, limpian
+#   restos de Debian/RPM, normalizan permisos a root:root y convierten symlinks
+#   absolutos en relativos.
 f_descomprimir() {
     [ "$GESTOR" = "git" ] && return 0
 
@@ -559,7 +722,7 @@ f_descomprimir() {
     elif [ -f "${PRGNAM}-src-${VERSION}.${EXTENSION}" ]; then
         _desc_file="${PRGNAM}-src-${VERSION}.${EXTENSION}"
     else
-        _desc_file=$(find . -maxdepth 1 -type f \( -name "*.tar.*" -o -name "*.tgz" -o -name "*.txz" -o -name "*.tzst" -o -name "*.zip" -o -name "*.7z" \) 2>/dev/null | head -n 1)
+        _desc_file=$(find . -maxdepth 1 -type f \( -name "*.tar.*" -o -name "*.tgz" -o -name "*.txz" -o -name "*.tzst" -o -name "*.zip" -o -name "*.7z" -o -name "*.deb" -o -name "*.rpm" \) 2>/dev/null | head -n 1)
         _desc_file="${_desc_file#./}"
     fi
 
@@ -568,24 +731,50 @@ f_descomprimir() {
         exit 1
     fi
 
-    if [ "$EXTENSION" = "zip" ] || [ "${_desc_file##*.}" = "zip" ]; then
-        unzip -q -- "$_desc_file" || exit 1
-    elif [ "$EXTENSION" = "7z" ] || [ "${_desc_file##*.}" = "7z" ]; then
-        7z x -y -- "$_desc_file" >/dev/null || exit 1
-    else
-        case "$_desc_file" in
-            *.tar.zst|*.tzst)
-                if command -v zstd >/dev/null 2>&1; then
-                    zstd -dc -- "$_desc_file" | tar xf - || exit 1
-                else
-                    tar xf "$_desc_file" || exit 1
-                fi
-                ;;
-            *)
+    case "$_desc_file" in
+        *.deb)
+            cd "$PKG" || exit 1
+            _deb_data=$(ar t "$TMP/$_desc_file" | grep '^data\.tar\.' | head -n 1)
+            if [ -z "$_deb_data" ]; then
+                printf '%sError: No se encontró data.tar en %s.%s\n' "$ROJO" "$_desc_file" "$CIERRE"
+                exit 1
+            fi
+            case "$_deb_data" in
+                *.xz)  ar p "$TMP/$_desc_file" "$_deb_data" | tar xJ || exit 1 ;;
+                *.zst)
+                    if command -v zstd >/dev/null 2>&1; then
+                        ar p "$TMP/$_desc_file" "$_deb_data" | zstd -dc | tar xf - || exit 1
+                    else
+                        ar p "$TMP/$_desc_file" "$_deb_data" | tar --zstd -x || exit 1
+                    fi
+                    ;;
+                *.gz)  ar p "$TMP/$_desc_file" "$_deb_data" | tar xz || exit 1 ;;
+                *)     ar p "$TMP/$_desc_file" "$_deb_data" | tar xf - || exit 1 ;;
+            esac
+            _clean_bin_pkg
+            ;;
+        *.rpm)
+            cd "$PKG" || exit 1
+            f_extraer_rpm "$TMP/$_desc_file" || exit 1
+            _clean_bin_pkg
+            ;;
+        *.zip)
+            unzip -q -- "$_desc_file" || exit 1
+            ;;
+        *.7z)
+            7z x -y -- "$_desc_file" >/dev/null || exit 1
+            ;;
+        *.tar.zst|*.tzst)
+            if command -v zstd >/dev/null 2>&1; then
+                zstd -dc -- "$_desc_file" | tar xf - || exit 1
+            else
                 tar xf "$_desc_file" || exit 1
-                ;;
-        esac
-    fi
+            fi
+            ;;
+        *)
+            tar xf "$_desc_file" || exit 1
+            ;;
+    esac
 }
 
 # Localiza y entra en la carpeta de código fuente extraída (soportando rutas

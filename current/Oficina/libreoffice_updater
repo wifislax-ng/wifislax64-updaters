@@ -2,7 +2,7 @@
 
 # Script by www.seguridadwireless.net
 
-SCRIPT_VERSION=20261127
+SCRIPT_VERSION=20261227
 
 ############################################################
 ## Funciones comunes. Su nombre empieza por f_ ##
@@ -44,32 +44,29 @@ for _lo_subpkg in libreoffice-langpack libreoffice-helppack; do
 done
 unset _lo_subpkg _lo_installed_full _lo_rest _lo_sin_build _lo_ver
 
-DEPENDENCIAS="rpm cpio jdk libreoffice-langpack libreoffice-helppack"
+if command -v bsdtar >/dev/null 2>&1; then
+    DEPENDENCIAS="jdk libreoffice-langpack libreoffice-helppack"
+else
+    DEPENDENCIAS="rpm cpio jdk libreoffice-langpack libreoffice-helppack"
+fi
 f_dependencias
 }
 
-# Descomprimimos el fichero descargado y compilamos
+# Descomprimimos los RPM descargados y compilamos
 F_compilar(){
 SRCSHORT=$(printf '%s' "$VERSION" | cut -d. -f1-2)
-rm -f *onlineupdate*.rpm
+_rpms_dir=$(pwd)
+rm -f "$_rpms_dir"/*onlineupdate*.rpm
 
-for FILE in *.rpm; do
-    [ -f "$FILE" ] || continue
-    rpm2cpio < "$FILE" | cpio -imdv || exit 1
-done
+cd "$PKG" || exit 1
+f_extraer_rpm "$_rpms_dir"/*.rpm "$_rpms_dir"/desktop-integration/*freedesktop-menus*.rpm || exit 1
 
-for FILE in desktop-integration/*freedesktop-menus*.rpm; do
-    [ -f "$FILE" ] || continue
-    rpm2cpio < "$FILE" | cpio -imdv || exit 1
-done
-
-if [ ! -d opt ] || [ ! -d usr ]; then
+if [ ! -d "$PKG/opt" ] || [ ! -d "$PKG/usr" ]; then
     printf '%sError: No se extrajo el contenido esperado (opt/usr) de los paquetes RPM.%s\n' "$ROJO" "$CIERRE"
     exit 1
 fi
 
-rm -rf desktop-integration ./*.rpm
-cp -a opt usr "$PKG/" || exit 1
+_clean_bin_pkg
 
 mkdir -p "$PKG/usr/bin"
 cd "$PKG/usr/bin" || exit 1
@@ -105,8 +102,6 @@ if [ -d "$PKG/opt/libreoffice${SRCSHORT}/share/xdg" ]; then
         sed -i 's/^Categories=.*/Categories=Office;/' "$MENU"
     done
 fi
-
-chown -R root:root "$PKG"
 }
 
 ###################################

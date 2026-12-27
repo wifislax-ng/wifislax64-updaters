@@ -2,7 +2,7 @@
 
 # Script by www.seguridadwireless.net
 
-SCRIPT_VERSION=20261222
+SCRIPT_VERSION=20261227
 
 ############################################################
 ## Funciones comunes. Su nombre empieza por f_ ##
@@ -27,45 +27,24 @@ SOURCES=google-chrome-stable_${VERSION}-${RAMA}_amd64.deb
 DOWNLOAD=https://dl.google.com/linux/chrome/deb/pool/main/g/google-chrome-stable/$SOURCES
 }
 
-# Descomprimimos el fichero descargado y compilamos
+# Configuramos y empaquetamos
 F_compilar(){
-printf '\n%bExtrayendo contenido del fichero .deb%b\n\n' "$VERDE" "$CIERRE"
-mkdir -p "$TMP/deb"
-(
-    cd "$TMP/deb" || exit 1
-    _data_tar=$(ar t "$TMP/$SOURCES" | grep '^data\.tar' | head -n 1)
-    [ -n "$_data_tar" ] || exit 1
-    case "$_data_tar" in
-        *.xz)  ar p "$TMP/$SOURCES" "$_data_tar" | tar xJf - ;;
-        *.zst) ar p "$TMP/$SOURCES" "$_data_tar" | zstd -dc | tar xf - ;;
-        *.gz)  ar p "$TMP/$SOURCES" "$_data_tar" | tar xzf - ;;
-        *.bz2) ar p "$TMP/$SOURCES" "$_data_tar" | tar xjf - ;;
-        *)     ar p "$TMP/$SOURCES" "$_data_tar" | tar xf - ;;
-    esac
-) || exit 1
+cd "$PKG" || exit 1
 
-rm -rf "$TMP/deb/etc" "$TMP/deb/usr/share/man" "$TMP/deb/usr/share/doc" "$TMP/deb/usr/share/menu" "$TMP/deb/usr/share/gnome-control-center"
-rm -rf "$TMP/deb"/usr/share/applications/*.desktop
-rm -f "$TMP/deb/usr/bin/google-chrome"
+# Limpiamos carpetas innecesarias del paquete original
+rm -rf "$PKG/etc" "$PKG/usr/share/man" "$PKG/usr/share/doc" "$PKG/usr/share/menu" "$PKG/usr/share/gnome-control-center"
+rm -rf "$PKG"/usr/share/applications/*.desktop
+rm -f "$PKG/usr/bin/google-chrome"
 
 # Symlink desktop environment icons hicolor
 for pngsize in 16 24 32 48 64 128 256; do
-[ -f "$TMP/deb/opt/google/chrome/product_logo_${pngsize}.png" ] || continue
-mkdir -p "$TMP/deb/usr/share/icons/hicolor/${pngsize}x${pngsize}/apps"
-ln -s "../../../../../../opt/google/chrome/product_logo_${pngsize}.png" "$TMP/deb/usr/share/icons/hicolor/${pngsize}x${pngsize}/apps/google-chrome.png"
+  [ -f "$PKG/opt/google/chrome/product_logo_${pngsize}.png" ] || continue
+  mkdir -p "$PKG/usr/share/icons/hicolor/${pngsize}x${pngsize}/apps"
+  ln -s "../../../../../../opt/google/chrome/product_logo_${pngsize}.png" "$PKG/usr/share/icons/hicolor/${pngsize}x${pngsize}/apps/google-chrome.png"
 done
 
-# Symlink desktop environment icons oxygen
-for pngsize in 16 24 32 48 64 128 256; do
-[ -f "$TMP/deb/opt/google/chrome/product_logo_${pngsize}.png" ] || continue
-mkdir -p "$TMP/deb/usr/share/icons/oxygen/base/${pngsize}x${pngsize}/apps"
-ln -s "../../../../../../../opt/google/chrome/product_logo_${pngsize}.png" "$TMP/deb/usr/share/icons/oxygen/base/${pngsize}x${pngsize}/apps/google-chrome.png"
-done
-
-install -Dm 644 "$TMP/deb/opt/google/chrome/product_logo_64.png" "$PKG/usr/share/pixmaps/google-chrome.png"
-
-mkdir -p "$TMP/deb/usr/share/applications" "$PKG/usr/bin"
-
+# Wrapper para ejecucion como root sin sandbox
+mkdir -p "$PKG/usr/bin"
 cat << 'EOF' > "$PKG/usr/bin/google-chrome"
 #!/bin/sh
 if [ "$(id -u)" = "0" ]; then
@@ -76,7 +55,9 @@ fi
 EOF
 chmod 0755 "$PKG/usr/bin/google-chrome"
 
-cat << 'EOF' > "$TMP/deb/usr/share/applications/$PRGNAM.desktop"
+# Lanzador de escritorio personalizado
+mkdir -p "$PKG/usr/share/applications"
+cat << 'EOF' > "$PKG/usr/share/applications/$PRGNAM.desktop"
 [Desktop Entry]
 Categories=Network;WebBrowser;
 Encoding=UTF-8
@@ -97,8 +78,7 @@ X-DBUS-StartupType=
 X-KDE-SubstituteUID=false
 X-KDE-Username=
 EOF
-chmod 0644 "$TMP/deb/usr/share/applications/$PRGNAM.desktop"
-cp -rfp "$TMP"/deb/* "$PKG/" || exit 1
+chmod 0644 "$PKG/usr/share/applications/$PRGNAM.desktop"
 }
 
 ###################################
@@ -122,7 +102,9 @@ f_versionInstalada
 f_directorioTemporal
 # 9. Descargamos sources
 f_download
-# 10. Configuramos y compilamos
+# 10. Descomprimimos sources
+f_descomprimir
+# 11. Configuramos y compilamos
 F_compilar
-# 11. Creamos paquete (xzm/txz), instalamos, limpiamos y salimos
+# 12. Creamos paquete (xzm/txz), instalamos, limpiamos y salimos
 f_tareasFinales
