@@ -1,0 +1,92 @@
+#!/bin/sh
+
+# Script by www.seguridadwireless.net
+
+SCRIPT_VERSION=20261227
+
+############################################################
+## Funciones comunes. Su nombre empieza por f_ ##
+############################################################
+f_variables(){
+. /opt/wifislax-updaters/Funciones/funciones_updater
+}
+
+############################################################
+## Funciones propias del script. Su nombre empieza por F_ ##
+############################################################
+# Definicion de variables
+F_variables() {
+PRGNAM=qbittorrent
+EXTENSION=tar.xz
+GESTOR=wget
+printf '\033]2;%s_updater\007' "$PRGNAM"
+WEB=https://github.com/qbittorrent/qBittorrent
+VERSION=$(curl -fsSLI -o /dev/null -w '%{url_effective}' "$WEB/releases/latest" | sed -E 's|.*/tag/release-([0-9.]+).*|\1|')
+SOURCES=$PRGNAM-$VERSION.$EXTENSION
+CD=$PRGNAM-$VERSION
+DOWNLOAD=$WEB/releases/download/release-$VERSION/$SOURCES
+}
+
+# Comprobar dependencias
+F_dependencias(){
+DEPENDENCIAS="libtorrent-rasterbar"
+f_dependencias
+}
+
+# Configuramos y compilamos
+F_compilar(){
+printf '\n%sConfigurando ...%s\n' "$VERDE" "$CIERRE"
+sleep 1
+
+cmake -B build -G "Ninja" \
+    -DCMAKE_CXX_FLAGS:STRING="$SLKCFLAGS" \
+    -DCMAKE_INSTALL_PREFIX=/usr \
+    -DCMAKE_INSTALL_LIBDIR="lib${LIBDIRSUFFIX}" \
+    -DCMAKE_INSTALL_MANDIR=/usr/man \
+    -DCMAKE_INSTALL_DOCDIR="/usr/doc/$PRGNAM-$VERSION" \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DGUI=ON \
+    -DSYSTEMD=OFF || exit 1
+
+printf '\n%sCompilando ...%s\n' "$VERDE" "$CIERRE"
+sleep 1
+cmake --build build || exit 1
+DESTDIR="$PKG" cmake --install build --strip || exit 1
+
+# Eliminamos ficheros .la
+rm -f "$PKG"/lib${LIBDIRSUFFIX}/*.la "$PKG"/usr/lib${LIBDIRSUFFIX}/*.la
+}
+
+###################################
+## BLOQUE PRINCIPAL DE EJECUCION ##
+###################################
+# 1. Inicializamos variables globales, trap y autodetección de PRGNAM
+f_variables
+# 2. Detectamos arquitectura del sistema
+f_arquitectura
+# 3. Comprobamos conexión a Internet
+f_comprobarConexion
+# 4. Mostramos el mensaje de presentación
+f_presentacion
+# 5. Comprobamos updates del propio script
+f_comprobarUpdates "$@"
+# 6. Inicializamos las variables propias del paquete (consulta WEB/VERSION/DOWNLOAD)
+F_variables
+# 7. Comprobamos versión instalada en el sistema y pedimos confirmación
+f_versionInstalada
+# 8. Comprobamos e instalamos dependencias
+F_dependencias
+# 9. Creamos directorio temporal de trabajo
+f_directorioTemporal
+# 10. Descargamos sources
+f_download
+# 11. Descomprimimos sources
+f_descomprimir
+# 12. Entramos en el directorio descomprimido y ajustamos permisos
+f_cd
+# 13. Configuramos y compilamos
+F_compilar
+# 14. Hacemos strip sobre el paquete
+f_strip
+# 15. Creamos paquete (xzm/txz), instalamos, limpiamos y salimos
+f_tareasFinales
