@@ -19,6 +19,7 @@ cat << EOF > "$DESTINO"
 # Script by www.seguridadwireless.net
 
 SCRIPT_VERSION=$(date +%Y%m%d)
+#SUBCATEGORIA=""
 EOF
 
 cat << 'EOF' >> "$DESTINO"
@@ -59,6 +60,28 @@ printf '\n%sConfigurando ...%s\n' "$VERDE" "$CIERRE"
 
 printf '\n%sCompilando ...%s\n' "$VERDE" "$CIERRE"
 
+}
+
+# Descripción del paquete para empaquetado txz
+F_slackdesc() {
+mkdir -p "$PKG/install"
+
+# Calculamos los espacios exactos que ocupa el nombre del paquete
+ESPACIOS=$(printf '%s' "$PRGNAM" | tr '[:print:]' ' ')
+
+cat << SLACK > "$PKG/install/slack-desc"
+${ESPACIOS}|-----handy-ruler------------------------------------------------------|
+$PRGNAM: $PRGNAM (Descripción corta)
+$PRGNAM:
+$PRGNAM: Línea 1 de descripción.
+$PRGNAM: Línea 2 de descripción.
+$PRGNAM: Línea 3 de descripción.
+$PRGNAM:
+$PRGNAM: Web:
+$PRGNAM:
+$PRGNAM:
+$PRGNAM:
+SLACK
 }
 
 ###################################
