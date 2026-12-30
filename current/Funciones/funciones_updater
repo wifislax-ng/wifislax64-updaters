@@ -882,6 +882,9 @@ f_xzm() {
     fi
 
     xzm2dir "$_xzm_destino" / || exit 1
+    if [ -f "/var/lib/pkgtools/scripts/${PRGNAM}-${VERSION}-${ARCH}-${BUILD}" ]; then
+        ( cd / && sh "/var/lib/pkgtools/scripts/${PRGNAM}-${VERSION}-${ARCH}-${BUILD}" )
+    fi
 }
 
 # Genera un paquete estándar de Slackware (.txz) mediante makepkg y lo instala
@@ -928,12 +931,13 @@ f_disable() {
 # ==============================================================================
 # 15. TAREAS FINALES, ACTUALIZACIÓN DE CACHÉS Y RESUMEN DE TIEMPO
 # ==============================================================================
-# Ejecuta el empaquetado correspondiente (incorporando F_slackdesc si se empaqueta
-# en txz y el script la define), actualiza las cachés del sistema (cacheupdater),
-# muestra el tiempo total invertido (HH:MM:SS) y cierra con éxito.
+# Ejecuta el empaquetado correspondiente (incorporando F_slackdesc tanto en xzm
+# como en txz si el script la define), actualiza las cachés del sistema
+# (cacheupdater), muestra el tiempo total invertido (HH:MM:SS) y cierra.
 f_tareasFinales() {
     case "$PACKAGETYPE" in
         xzm)
+            command -v F_slackdesc >/dev/null 2>&1 && F_slackdesc
             f_xzm
             ;;
         txz)
@@ -951,6 +955,24 @@ f_tareasFinales() {
 
     if [ "$PRGNAM" = "teamviewer" ] && [ -x /etc/rc.d/rc.teamviewerd ]; then
         /etc/rc.d/rc.teamviewerd start >/dev/null 2>&1 || true
+    fi
+
+    # Renombrado final del fichero .xzm en la carpeta de salida (solo para PACKAGETYPE=xzm
+    # y después de terminar todas las tareas del sistema).
+    if [ "$PACKAGETYPE" = "xzm" ] && [ -n "$_xzm_destino" ] && [ -f "$_xzm_destino" ]; then
+        _xzm_final_name=""
+        case "$PRGNAM" in
+            firmwares)     _xzm_final_name="022-Firmwares-${VERSION}-${ARCH}-${BUILD}.xzm" ;;
+            google-chrome) _xzm_final_name="023-Google-chrome-${VERSION}-${ARCH}-${BUILD}.xzm" ;;
+            jdk)           _xzm_final_name="024-Jdk-${VERSION}-${ARCH}-${BUILD}.xzm" ;;
+        esac
+
+        if [ -n "$_xzm_final_name" ]; then
+            _xzm_final="${_cat_out_dir}/${_xzm_final_name}"
+            if [ "$_xzm_destino" != "$_xzm_final" ]; then
+                cp -f -- "$_xzm_destino" "$_xzm_final" && [ -s "$_xzm_final" ] && rm -f -- "$_xzm_destino"
+            fi
+        fi
     fi
 
     clear
