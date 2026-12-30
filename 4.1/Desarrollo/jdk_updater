@@ -2,7 +2,7 @@
 
 # Script by www.seguridadwireless.net
 
-SCRIPT_VERSION=20261230
+SCRIPT_VERSION=20261231
 
 ############################################################
 ## Funciones comunes. Su nombre empieza por f_ ##
@@ -17,16 +17,28 @@ f_variables(){
 # Definicion de variables
 F_variables() {
 PRGNAM=jdk
-SRCNAM=jdk-25_linux-x64_bin
 EXTENSION=tar.gz
 GESTOR=curl
 printf '\033]2;%s_updater\007' "$PRGNAM"
 WEB=https://www.oracle.com/java/technologies/downloads/
-VERSION=$(curl -fsSL -A "Mozilla/5.0" "$WEB" | grep -oE '25\.[0-9]+\.[0-9]+(\.[0-9]+)?' | sort -V | tail -n 1)
 
-SOURCES=$SRCNAM.$EXTENSION
+VERSION=$(curl -fsSL -A "Mozilla/5.0" "$WEB" \
+	| grep -oE 'Java SE Development Kit 25(\.[0-9]+)*' \
+	| grep -oE '25(\.[0-9]+)*' \
+	| sort -V | tail -n 1)
+
+case "$ARCH" in
+	x86_64) SRCNAM="jdk-25_linux-x64_bin" ;;
+	aarch64|arm*) SRCNAM="jdk-25_linux-aarch64_bin" ;;
+	*)
+		printf '\n%sArquitectura %s no soportada por Oracle JDK 25.%s\n\n' "$ROJO" "$ARCH" "$CIERRE"
+		exit 1
+		;;
+esac
+
+SOURCES="$SRCNAM.$EXTENSION"
 CD="jdk-25*"
-DOWNLOAD=https://download.oracle.com/java/25/latest/$SOURCES
+DOWNLOAD="https://download.oracle.com/java/25/latest/$SOURCES"
 }
 
 # Descomprimimos el fichero descargado y compilamos
@@ -42,7 +54,7 @@ sleep 1
 cp -a bin conf include jmods lib "$PKG/usr/lib${LIBDIRSUFFIX}/$PRGNAM-$VERSION/" || exit 1
 
 cd "$PKG/usr/lib${LIBDIRSUFFIX}" || exit 1
-for _lib in libjawt.so server/libjvm.so libjava.so libawt.so libawt_xawt.so libverify.so; do
+for _lib in libjawt.so server/libjvm.so libjava.so libawt.so libawt_xawt.so; do
 	[ -e "$PRGNAM-$VERSION/lib/$_lib" ] && ln -sf "$PRGNAM-$VERSION/lib/$_lib" .
 done
 
@@ -50,7 +62,7 @@ cd "$PKG/usr/bin" || exit 1
 for _bin in "$PKG/usr/lib${LIBDIRSUFFIX}/$PRGNAM-$VERSION/bin/"*; do
 	if [ -x "$_bin" ]; then
 		_bin_name="${_bin##*/}"
-		ln -sf "/usr/lib${LIBDIRSUFFIX}/$PRGNAM-$VERSION/bin/$_bin_name" "$_bin_name"
+		ln -sf "../lib${LIBDIRSUFFIX}/$PRGNAM-$VERSION/bin/$_bin_name" "$_bin_name"
 	fi
 done
 
@@ -67,7 +79,7 @@ setenv JAVA_HOME /usr/lib${LIBDIRSUFFIX}/$PRGNAM-$VERSION
 setenv PATH \${PATH}:\${JAVA_HOME}/bin
 EOF
 
-chmod 755 etc/profile.d/*
+chmod 755 etc/profile.d/"$PRGNAM.sh" etc/profile.d/"$PRGNAM.csh"
 }
 
 # Descripcion del paquete para empaquetado txz

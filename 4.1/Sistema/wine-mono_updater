@@ -26,10 +26,9 @@ SOURCES="$PRGNAM-$VERSION-x86.$EXTENSION"
 DOWNLOAD="$WEB/$VERSION/$SOURCES"
 }
 
-# Descomprimimos el fichero descargado y compilamos
+# Instalamos el msi en el paquete (no requiere compilación)
 F_compilar(){
-echo 
-echo "${VERDE}Compilando ...${CIERRE}"
+printf '\n%sPreparando archivos en el paquete ...%s\n' "$VERDE" "$CIERRE"
 sleep 1
 mkdir -p "$PKG/usr/share/wine/mono"
 mv -f "$SOURCES" "$PKG/usr/share/wine/mono/" || exit 1
@@ -79,7 +78,7 @@ f_versionInstalada
 f_directorioTemporal
 # 9. Descargamos sources
 f_download
-# 10. Configuramos y compilamos
+# 10. Preparamos paquete
 F_compilar
 # 11. Creamos paquete (xzm/txz), instalamos, limpiamos y salimos
 f_tareasFinales

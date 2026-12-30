@@ -2,7 +2,7 @@
 
 # Script by www.seguridadwireless.net
 
-SCRIPT_VERSION=20261230
+SCRIPT_VERSION=20261231
 
 ############################################################
 ## Funciones comunes. Su nombre empieza por f_ ##
@@ -95,9 +95,11 @@ printf "  -> Aplicando %s\n" "$(basename "$1")"
 patch -p1 --forward --batch < "$1" || exit 255
 ' _ || exit 1
 
-printf '\n%sCompilando ...%s\n' "$VERDE" "$CIERRE"
+printf '\n%sConfigurando ...%s\n' "$VERDE" "$CIERRE"
 sed -e 's|/usr/local|/usr|g' -e 's|/local||g' -e 's|sbin|bin|g' -i Makefile src/Makefile || exit 1
 sed -i "s|^CFLAGS *[:?]\?=|CFLAGS += $SLKCFLAGS |" src/Makefile || exit 1
+
+printf '\n%sCompilando ...%s\n' "$VERDE" "$CIERRE"
 make || exit 1
 install -vDm755 -t "$PKG/usr/bin" src/mdk4 || exit 1
 }

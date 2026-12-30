@@ -27,22 +27,21 @@ DOWNLOAD=$WEB
 }
 
 F_compilar() {
-printf '%b\n' "${VERDE}Instalando y filtrando firmwares ...${CIERRE}"
-    
 # Lista separada por comas de firmwares, prefijos o carpetas extra a conservar siempre
 # Se incluye intel/ibt- por defecto porque btintel construye los nombres dinámicamente y no aparecen en modinfo
 # Ejemplo ampliado: SALVAR="intel/ibt-,ath9k_htc,mt76,rt2870.bin"
 SALVAR="intel/ibt-"
 
 # 1. Instalamos todo en carpeta temporal con compresión zstd
+printf '\n%sPreparando y comprimiendo firmwares en carpeta temporal ...%s\n' "$CYAN" "$CIERRE"
 mkdir -p "$PKG/tmp_fw"
-ZSTD_CLEVEL=19 make DESTDIR="$PKG/tmp_fw" FIRMWAREDIR=/lib/firmware install-zst
+ZSTD_CLEVEL=19 make DESTDIR="$PKG/tmp_fw" FIRMWAREDIR=/lib/firmware install-zst || exit 1
 
 mkdir -p "$PKG/lib/firmware"
 
 # 2. Extraemos la lista única de firmwares (módulos =m, drivers built-in =y y variable SALVAR)
 _fc_KVER=$(uname -r)
-printf '%b\n' "${VERDE}Filtrando firmwares compatibles con el kernel ${AMARILLO}${_fc_KVER}${VERDE} ...${CIERRE}"
+printf '\n%sFiltrando firmwares compatibles con el kernel %s%s%s ...%s\n' "$VERDE" "$AMARILLO" "$_fc_KVER" "$VERDE" "$CIERRE"
 
     {
         find "/lib/modules/$_fc_KVER" -type f -name "*.ko*" -print0 2>/dev/null | xargs -0 -r modinfo -F firmware 2>/dev/null
@@ -92,6 +91,7 @@ printf '%b\n' "${VERDE}Filtrando firmwares compatibles con el kernel ${AMARILLO}
     done
 
 # 5. Generamos imágenes initrd de microcódigo para /boot (en carpetas separadas)
+    printf '%sGenerando imágenes de microcódigo initrd ...%s\n' "$CYAN" "$CIERRE"
     if [ -d "$PKG/lib/firmware/amd-ucode" ]; then
         mkdir -p "$PKG/boot/tmp_amd/kernel/x86/microcode"
         (

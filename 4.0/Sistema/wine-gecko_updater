@@ -26,12 +26,19 @@ SOURCES="$PRGNAM-$VERSION-$ARCH.$EXTENSION"
 DOWNLOAD="$WEB/$VERSION/$SOURCES"
 }
 
-# Descomprimimos el fichero descargado y compilamos
-F_compilar(){
-echo "Incluyendo version x86 ..."
-if [ ! -s "$PRGNAM-$VERSION-x86.$EXTENSION" ]; then
+# Descargamos la version principal y la x86 adicional
+F_download(){
+f_download
+if [ "$ARCH" != "x86" ] && [ ! -s "$PRGNAM-$VERSION-x86.$EXTENSION" ]; then
+	printf '\n%sDescargando versión adicional x86 ...%s\n\n' "$CYAN" "$CIERRE"
 	wget -c -q --show-progress "$WEB/$VERSION/$PRGNAM-$VERSION-x86.$EXTENSION" || exit 1
 fi
+}
+
+# Instalamos los msi en el paquete
+F_compilar(){
+printf '\n%sPreparando archivos en el paquete ...%s\n' "$VERDE" "$CIERRE"
+sleep 1
 mkdir -p "$PKG/usr/share/wine/gecko"
 mv -f *."$EXTENSION" "$PKG/usr/share/wine/gecko/" || exit 1
 chmod 644 "$PKG/usr/share/wine/gecko"/*
@@ -78,9 +85,9 @@ F_variables
 f_versionInstalada
 # 8. Creamos directorio temporal de trabajo
 f_directorioTemporal
-# 9. Descargamos sources
-f_download
-# 10. Configuramos y compilamos
+# 9. Descargamos sources (x86_64 + x86)
+F_download
+# 10. Preparamos paquete
 F_compilar
 # 11. Creamos paquete (xzm/txz), instalamos, limpiamos y salimos
 f_tareasFinales

@@ -28,17 +28,20 @@ DEPENDENCIAS="cabextract"
 f_dependencias
 }
 
-# Descomprimimos el fichero descargado y compilamos
-F_compilar(){
-echo 
-echo "$CYAN"Descargando sources de $PRGNAM-$VERSION"$CIERRE"
+# Descargamos los archivos exe
+F_download(){
+printf '\n%sDescargando sources de %s-%s ...%s\n\n' "$CYAN" "$PRGNAM" "$VERSION" "$CIERRE"
 
 	for x in andale32.exe arial32.exe arialb32.exe comic32.exe courie32.exe georgi32.exe impact32.exe times32.exe trebuc32.exe verdan32.exe wd97vwr32.exe webdin32.exe; do
 		if [ ! -s "$x" ]; then
 			wget -c -q --show-progress "${WEB}${x}" -O "$x" || exit 1
 		fi
 	done
-	
+}
+
+# Extraemos las fuentes e instalamos en el paquete
+F_compilar(){
+printf '\n%sExtrayendo e instalando tipografías ...%s\n' "$VERDE" "$CIERRE"
 rm -rf "$PRGNAM-$VERSION"
 mkdir -p "$PRGNAM-$VERSION"
 mv *.exe "$PRGNAM-$VERSION/"
@@ -98,7 +101,9 @@ f_versionInstalada
 F_dependencias
 # 9. Creamos directorio temporal de trabajo
 f_directorioTemporal
-# 10. Configuramos y compilamos
+# 10. Descargamos sources
+F_download
+# 11. Extraemos e instalamos
 F_compilar
-# 11. Creamos paquete (xzm/txz), instalamos, limpiamos y salimos
+# 12. Creamos paquete (xzm/txz), instalamos, limpiamos y salimos
 f_tareasFinales

@@ -35,6 +35,23 @@ GESTOR="git"
 CREAR_MODULO="NO"
 }
 
+# Helper interno para formatear YYYYMMDD a DD/MM/YYYY en POSIX
+_format_fecha_posix() {
+    _ffp_v=$(printf '%s' "$1" | tr -cd '0-9')
+    case "$_ffp_v" in
+        [0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9])
+            _ffp_d="${_ffp_v#??????}"
+            _ffp_md="${_ffp_v#????}"
+            _ffp_m="${_ffp_md%??}"
+            _ffp_y="${_ffp_v%????}"
+            printf '%s/%s/%s' "$_ffp_d" "$_ffp_m" "$_ffp_y"
+            ;;
+        *)
+            printf '%s' "${_ffp_v:-0}"
+            ;;
+    esac
+}
+
 # Helper interno para extraer version de un script local o remoto
 _F_get_ver() {
     _fgv_file="$1"
@@ -116,6 +133,7 @@ F_actualizar() {
     # Necesario para que funciones calcule el tiempo
     COMIENZO=$(date +%s)
 
+    printf '\n%sDescargando listado de updaters desde GitHub ...%s\n' "$CYAN" "$CIERRE"
     if ! git clone --depth 1 --single-branch "$WEB" "$_repo_dir" >/dev/null 2>&1; then
         printf '\n%bError al clonar el repositorio.%b\n\n' "$ROJO" "$CIERRE"
         exit 1
@@ -302,7 +320,15 @@ f_comprobarConexion
 f_presentacion
 # 6. Comprobamos updates del propio script
 f_comprobarUpdates "$@"
-# 7. Creamos directorio temporal de trabajo
+# 7. Comprobamos disponibilidad del repositorio
+F_ping
+# 8. Creamos directorio temporal de trabajo
 f_directorioTemporal
-# 8. Creamos paquete (xzm/txz), instalamos, limpiamos y salimos
+# 9. Descargamos y comprobamos actualizaciones de scripts
+F_actualizar
+# 10. Creamos estructura del paquete
+F_estructura
+# 11. Verificamos si hubo cambios antes de empaquetar
+F_final
+# 12. Creamos paquete (xzm/txz), instalamos, limpiamos y salimos
 f_tareasFinales

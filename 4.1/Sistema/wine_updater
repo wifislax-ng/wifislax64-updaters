@@ -34,10 +34,9 @@ DEPENDENCIAS="wine-gecko wine-mono"
 f_dependencias
 }
 
-# Descomprimimos el fichero descargado y compilamos
+# Configuramos, compilamos e instalamos
 F_compilar(){
-echo 
-echo "${VERDE}Configurando ...${CIERRE}"
+printf '\n%sConfigurando %s ...%s\n' "$CYAN" "$PRGNAM" "$CIERRE"
 sleep 1
 
     ./configure \
@@ -48,11 +47,12 @@ sleep 1
     --enable-archs=x86_64,i386 \
     --enable-build-id || exit 1
 
-echo 
-echo "${VERDE}Compilando ...${CIERRE}"
+printf '\n%sCompilando %s ...%s\n' "$VERDE" "$PRGNAM" "$CIERRE"
 sleep 1
 
 make || exit 1
+
+printf '\n%sInstalando en directorio temporal ...%s\n' "$CYAN" "$CIERRE"
 make prefix="$PKG/usr" \
      libdir="$PKG/usr/lib$LIBDIRSUFFIX" \
      dlldir="$PKG/usr/lib$LIBDIRSUFFIX/wine" install || exit 1
@@ -130,14 +130,19 @@ Icon=wifislax-folder-wine
 Categories=System;X-Wine;
 EOF
 
-# Permisos seguros en ficheros generados
-chmod 644 "$PKG/etc/fonts/conf.avail/30-win32-aliases.conf" \
-          "$PKG/usr/lib$LIBDIRSUFFIX/binfmt.d/wine.conf" \
-          "$PKG/etc/xdg/menus/applications-merged/wine.menu" \
-          "$PKG/usr/share/applications/"*.desktop
+# Permisos seguros en ficheros generados (comprobando existencia previa)
+for _cfg_f in \
+    "$PKG/etc/fonts/conf.avail/30-win32-aliases.conf" \
+    "$PKG/usr/lib$LIBDIRSUFFIX/binfmt.d/wine.conf" \
+    "$PKG/etc/xdg/menus/applications-merged/wine.menu" \
+    "$PKG/usr/share/applications/"*.desktop; do
+    [ -f "$_cfg_f" ] && chmod 644 "$_cfg_f"
+done
 
-# Ponemos nuestro icono custom en el wine.desktop
-sed -i 's/^Icon=wine$/Icon=wifislax-wine/' "$PKG/usr/share/applications/wine.desktop"
+# Ponemos nuestro icono custom en el wine.desktop si existe
+if [ -f "$PKG/usr/share/applications/wine.desktop" ]; then
+    sed -i 's/^Icon=wine$/Icon=wifislax-wine/' "$PKG/usr/share/applications/wine.desktop"
+fi
 }
 
 # Descripcion del paquete para empaquetado txz

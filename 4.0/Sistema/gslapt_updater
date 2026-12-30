@@ -27,9 +27,10 @@ CD="$PRGNAM-$VERSION"
 DOWNLOAD="$WEB/archive/refs/tags/$SOURCES"
 }
 
-# Descomprimimos el fichero descargado y compilamos
+# Configuramos y compilamos
 F_compilar(){
 rm -rf build
+printf '\n%sConfigurando %s ...%s\n' "$CYAN" "$PRGNAM" "$CIERRE"
 CFLAGS="$SLKCFLAGS" \
 CXXFLAGS="$SLKCFLAGS" \
 	meson setup build \
@@ -38,6 +39,7 @@ CXXFLAGS="$SLKCFLAGS" \
 	  --mandir=/usr/man \
 	  --buildtype=release || exit 1
 
+printf '\n%sCompilando %s ...%s\n' "$VERDE" "$PRGNAM" "$CIERRE"
 ninja -C build || exit 1
 DESTDIR="$PKG" ninja -C build install || exit 1
 }

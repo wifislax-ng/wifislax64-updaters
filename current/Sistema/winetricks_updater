@@ -33,10 +33,9 @@ DEPENDENCIAS="cabextract wine"
 f_dependencias
 }
 
-# Descomprimimos el fichero descargado y compilamos
+# Instalamos el script en el paquete (no requiere compilación)
 F_compilar(){
-echo 
-echo "$VERDE"Compilando ..."$CIERRE"
+printf '\n%sPreparando archivos en el paquete ...%s\n' "$VERDE" "$CIERRE"
 sleep 1
 install -Dm755 src/winetricks "$PKG/usr/bin/winetricks" || exit 1
 
@@ -106,9 +105,7 @@ f_download
 f_descomprimir
 # 12. Entramos en el directorio descomprimido y ajustamos permisos
 f_cd
-# 13. Configuramos y compilamos
+# 13. Preparamos paquete
 F_compilar
-# 14. Hacemos strip sobre el paquete
-f_strip
-# 15. Creamos paquete (xzm/txz), instalamos, limpiamos y salimos
+# 14. Creamos paquete (xzm/txz), instalamos, limpiamos y salimos
 f_tareasFinales
