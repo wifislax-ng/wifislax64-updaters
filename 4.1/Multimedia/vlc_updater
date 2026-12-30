@@ -61,9 +61,9 @@ faad2"
 f_dependencias
 }
 
-# Descomprimimos el fichero descargado y compilamos
+# Aplicamos parches, configuramos, compilamos e instalamos
 F_compilar() {
-printf '\n%sConfigurando ...%s\n' "$VERDE" "$CIERRE"
+printf '\n%sAplicando parches y regenerando autotools ...%s\n' "$CYAN" "$CIERRE"
 
 printf '%s' "/Td6WFoAAATm1rRGAgAhARYAAAB0L+Wj4Av/Ag9dADgYSu7FL5n6pvg745dpgzgztyjlznaup/Ke
 xmcw6hscA46jeLPjahmr3sLXjaUJlHL60YiPWDZBkEp/BKC97GdmenZOC7oAz/o9rphcjimovbj4
@@ -84,6 +84,9 @@ patch -p0 < ./patches/patch_vlc_cache_gen.patch || exit 1
 [ -f modules/codec/gstreamer/gstvlcvideopool.h ] && sed -i 's/gstvideopool.h/video.h/' modules/codec/gstreamer/gstvlcvideopool.h
 
 autoreconf -fiv || exit 1
+
+printf '\n%sConfigurando %s ...%s\n' "$CYAN" "$PRGNAM" "$CIERRE"
+sleep 1
 
 CFLAGS="$SLKCFLAGS" \
 CXXFLAGS="$SLKCFLAGS" \
@@ -186,9 +189,12 @@ CXXFLAGS="$SLKCFLAGS" \
     --enable-zvbi \
     --build="$ARCH-slackware-linux" || exit 1
 
-printf '\n%sCompilando ...%s\n' "$VERDE" "$CIERRE"
+printf '\n%sCompilando %s ...%s\n' "$VERDE" "$PRGNAM" "$CIERRE"
+sleep 1
 sed -i -e '/^#define _FORTIFY_SOURCE/d' config.h
 make || exit 1
+
+printf '\n%sInstalando en directorio temporal ...%s\n' "$CYAN" "$CIERRE"
 make install DESTDIR="$PKG" || exit 1
 install -D -m0644 extras/analyser/vlc.vim "$PKG/usr/share/vim/vimfiles/syntax/vlc.vim" || exit 1
 rm -rf "$PKG/usr/lib${LIBDIRSUFFIX}/vlc/plugins/plugins.dat"

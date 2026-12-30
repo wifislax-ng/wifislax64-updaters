@@ -34,9 +34,10 @@ DEPENDENCIAS="x264 numactl libfdk-aac"
 f_dependencias
 }
 
-# Descomprimimos el fichero descargado y compilamos
+# Configuramos, compilamos e instalamos
 F_compilar(){
-printf '\n%sConfigurando ...%s\n' "$VERDE" "$CIERRE"
+printf '\n%sConfigurando %s ...%s\n' "$CYAN" "$PRGNAM" "$CIERRE"
+sleep 1
 
 CFLAGS="$SLKCFLAGS" \
 CXXFLAGS="$SLKCFLAGS" \
@@ -48,9 +49,12 @@ CXXFLAGS="$SLKCFLAGS" \
     --enable-vce \
     --launch-jobs="$(nproc 2>/dev/null || echo 1)" || exit 1
 
-printf '\n%sCompilando ...%s\n' "$VERDE" "$CIERRE"
+printf '\n%sCompilando %s ...%s\n' "$VERDE" "$PRGNAM" "$CIERRE"
+sleep 1
 
 make -C build || exit 1
+
+printf '\n%sInstalando en directorio temporal ...%s\n' "$CYAN" "$CIERRE"
 make -C build DESTDIR="$PKG" install || exit 1
 }
 

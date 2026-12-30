@@ -56,9 +56,9 @@ openal-soft"
 f_dependencias
 }
 
-# Descomprimimos el fichero descargado y compilamos
+# Configuramos y compilamos
 F_compilar(){
-  printf '\n%sConfigurando ...%s\n' "$VERDE" "$CIERRE"
+  printf '\n%sConfigurando %s ...%s\n' "$CYAN" "$PRGNAM" "$CIERRE"
   sleep 1
 
   CFLAGS="$SLKCFLAGS" \
@@ -83,8 +83,11 @@ F_compilar(){
   printf '#define BUILD_GIT_VERSION_NUMBER %s\n#define BUILD_GIT_VERSION_STRING "%s"\n#define TAGGED_RELEASE 0\n#define INSTALLER_VERSION "0.0.0"\n#define RESOURCE_BASE_VERSION 0, 0, 0\n' \
     "${VERSION//./}" "${VERSION}" > build/git_version.h
 
-  printf '\n%sCompilando ...%s\n' "$VERDE" "$CIERRE"
+  printf '\n%sCompilando %s ...%s\n' "$VERDE" "$PRGNAM" "$CIERRE"
+  sleep 1
   "${NINJA:=ninja}" -C build || exit 1
+
+  printf '\n%sInstalando en directorio temporal ...%s\n' "$CYAN" "$CIERRE"
   DESTDIR="$PKG" $NINJA -C build install || exit 1
 }
 

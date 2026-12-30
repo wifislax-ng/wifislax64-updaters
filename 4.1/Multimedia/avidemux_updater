@@ -44,13 +44,15 @@ faac"
 f_dependencias
 }
 
-# Descomprimimos el fichero descargado y compilamos
+# Configuramos, compilamos e instalamos
 F_compilar(){
-printf '\n%sCompilando ...%s\n' "$VERDE" "$CIERRE"
+printf '\n%sConfigurando y compilando %s (bootStrap) ...%s\n' "$VERDE" "$PRGNAM" "$CIERRE"
 sleep 1
  
 sed -i 's|0.19|1.0|' avidemux_plugins/ADM_videoFilters6/ass/CMakeLists.txt 2>/dev/null || true
 bash bootStrap.bash --with-core --with-cli --with-plugins --enable-qt5 || exit 1
+
+printf '\n%sInstalando componentes en directorio temporal ...%s\n' "$CYAN" "$CIERRE"
 make -C buildCli DESTDIR="$PKG" install || exit 1
 make -C buildCore DESTDIR="$PKG" install || exit 1
 make -C buildPluginsCLI DESTDIR="$PKG" install || exit 1
@@ -67,7 +69,8 @@ for size in 16 24 32 48; do
     else
         SHARP_OPTS=(-filter Lanczos -resize "${size}x${size}" -unsharp 0x0.5+0.5+0.008)
     fi
-    convert avidemux_icon.png "${SHARP_OPTS[@]}" -strip -define png:compression-level=9         "$PKG/usr/share/icons/hicolor/${size}x${size}/apps/avidemux.png" || exit 1
+    convert avidemux_icon.png "${SHARP_OPTS[@]}" -strip -define png:compression-level=9 \
+        "$PKG/usr/share/icons/hicolor/${size}x${size}/apps/avidemux.png" || exit 1
 done
 
 make -C buildQt5 DESTDIR="$PKG" install || exit 1
