@@ -2,7 +2,7 @@
 
 # Script by www.seguridadwireless.net
 
-SCRIPT_VERSION=20261227
+SCRIPT_VERSION=20261230
 
 ############################################################
 ## Funciones comunes. Su nombre empieza por f_ ##
@@ -104,6 +104,25 @@ find "$PKG" -type f ! -name '*libicudata*' -exec file -F '::' {} + \
   | sed 's/::.*//' \
   | tr '\n' '\0' \
   | xargs -0 -r strip --strip-unneeded 2>/dev/null || true
+}
+
+# Descripcion del paquete para empaquetado txz
+F_slackdesc(){
+mkdir -p "$PKG/install"
+ESPACIOS=$(printf "%${#PRGNAM}s" "")
+cat << EOF > "$PKG/install/slack-desc"
+${ESPACIOS}|-----handy-ruler------------------------------------------------------|
+$PRGNAM: $PRGNAM (Solución de acceso remoto y soporte técnico en línea)
+$PRGNAM:
+$PRGNAM: TeamViewer permite el control remoto de escritorios, transferencia de
+$PRGNAM: archivos, soporte técnico a distancia y reuniones en línea de forma
+$PRGNAM: segura entre distintos sistemas operativos.
+$PRGNAM:
+$PRGNAM: Web: https://www.teamviewer.com
+$PRGNAM:
+$PRGNAM:
+$PRGNAM:
+EOF
 }
 
 ###################################

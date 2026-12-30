@@ -7,7 +7,7 @@
 # ==============================================================================
 # Define la versión interna de la librería y marca la marca de tiempo inicial
 # para calcular al final cuánto ha tardado todo el proceso de compilación.
-FUNCIONES_VERSION=20261227
+FUNCIONES_VERSION=20261230
 COMIENZO=${COMIENZO:-$(date +%s)}
 
 # Comprueba si la salida estándar (descriptor 1) es una terminal interactiva (TTY).
@@ -58,9 +58,8 @@ fi
 # ==============================================================================
 # 4. LECTURA DE CONFIGURACIÓN DEL SISTEMA Y VARIABLES GLOBALES
 # ==============================================================================
-# Establece el número de compilación (BUILD), etiqueta (TAG) y directorio actual.
-BUILD=${BUILD:-1}
-TAG=${TAG:-wifislax}
+# Establece el número y etiqueta de compilación (BUILD) y el directorio actual.
+BUILD=${BUILD:-1wifislax}
 CWD=$(pwd)
 
 # Obtiene el nombre localizado de la carpeta "Escritorio" del usuario (ej. Desktop
@@ -267,6 +266,7 @@ f_arquitectura() {
             LIBDIRSUFFIX=""
             ;;
         x86_64)
+            ARCH="x86_64"
             SLKCFLAGS="-O2 -fPIC"
             LIBDIRSUFFIX="64"
             ;;
@@ -328,7 +328,7 @@ _run_cmd() {
 
 # Compara la versión instalada en el sistema con la versión remota disponible,
 # pide confirmación al usuario (ENTER) y, si es una recompilación de la misma
-# versión, incrementa automáticamente el número de BUILD.
+# versión, incrementa automáticamente el número de BUILD manteniendo su sufijo.
 f_versionInstalada() {
     if [ -z "$VERSION" ]; then
         printf '\n%sError: No se pudo determinar la versión remota de %s%s%s.\n\n' "$ROJO" "$AMARILLO" "$PRGNAM" "$CIERRE"
@@ -361,13 +361,17 @@ f_versionInstalada() {
     printf '%sPulsa %sENTER%s si deseas actualizarla (o Ctrl+C para salir)%s\n' "$BLANCO" "$ROJO" "$BLANCO" "$CIERRE"
     read -r _vi_dummy
 
+    # Extraemos el sufijo de BUILD actual (por defecto "wifislax")
+    _vi_build_suffix=$(printf '%s' "${BUILD:-1wifislax}" | sed 's/^[0-9]*//')
+    _vi_build_suffix=${_vi_build_suffix:-wifislax}
+
     # Si el paquete está instalado y es la misma versión, subimos el número de build
     if [ "$INSTALADA" = "$VERSION" ] && [ -n "$_vi_pkg_full" ]; then
         _vi_build_tag="${_vi_pkg_full##*-}"
         _vi_buildlocal=$(printf '%s' "$_vi_build_tag" | awk '{match($0, /^[0-9]+/); print substr($0, RSTART, RLENGTH)}')
-        BUILD=$(( ${_vi_buildlocal:-0} + 1 ))
+        BUILD="$(( ${_vi_buildlocal:-0} + 1 ))${_vi_build_suffix}"
     else
-        BUILD=${BUILD:-1}
+        BUILD=${BUILD:-1wifislax}
     fi
 
     COMIENZO=$(date +%s)
@@ -866,7 +870,7 @@ f_xzm() {
     sleep 1
     f_categoria || exit 1
 
-    _xzm_destino="${_cat_out_dir}/${PRGNAM}-${VERSION}-${ARCH}-${BUILD}${TAG}.xzm"
+    _xzm_destino="${_cat_out_dir}/${PRGNAM}-${VERSION}-${ARCH}-${BUILD}.xzm"
 
     cd "$PKG" || exit 1
     cleandir "$PKG" >/dev/null 2>&1 || true
@@ -880,48 +884,15 @@ f_xzm() {
     xzm2dir "$_xzm_destino" / || exit 1
 }
 
-# Genera un paquete estándar de Slackware (.txz) mediante makepkg, descargando
-# su descripción oficial (slack-desc) desde SlackBuilds.org si está disponible,
-# y lo instala con installpkg.
+# Genera un paquete estándar de Slackware (.txz) mediante makepkg y lo instala
+# con installpkg. Si el script invocador definió F_slackdesc, ya habrá sido
+# ejecutada desde f_tareasFinales antes de invocar esta función.
 f_txz() {
     printf '\n%sCreando e instalando paquete %stxz ...%s\n' "$VERDE" "$AMARILLO" "$CIERRE"
     sleep 1
     f_categoria || exit 1
 
-    # Variables de búsqueda para slack-desc en SLACKBUILDS.TXT
-    if [ -f /etc/wifislax-updaters/SLACKBUILDS.TXT ]; then
-        _txz_sbo_match=$(awk -v pkg="$PRGNAM" '
-            /^LOCATION:/ {
-                sub(/\r$/, "")
-                n = split($0, a, "/")
-                if (tolower(a[n]) == tolower(pkg)) {
-                    print a[n-1] "/" a[n]
-                    exit
-                }
-            }
-        ' /etc/wifislax-updaters/SLACKBUILDS.TXT)
-
-        if [ -n "$_txz_sbo_match" ]; then
-            _txz_slackweb="https://slackbuilds.org"
-            _txz_slackver=$(awk '{print $2}' /etc/slackware-version 2>/dev/null | tr -d '+' || true)
-
-            case "$_txz_slackver" in
-                14.*|15.*) ;;
-                *) _txz_slackver=$(curl -fsSL --connect-timeout 3 "$_txz_slackweb/" 2>/dev/null | sed -n 's/.*repository\/\([0-9][0-9.]*\)\/.*/\1/p' | head -n 1) ;;
-            esac
-
-            if [ -n "$_txz_slackver" ]; then
-                _txz_sbo_pkg="${_txz_sbo_match#*/}"
-                _txz_desc=$(curl -fsSL --connect-timeout 4 --max-time 8 "${_txz_slackweb}/slackbuilds/${_txz_slackver}/${_txz_sbo_match}/slack-desc" 2>/dev/null || true)
-                if printf '%s\n' "$_txz_desc" | grep -q "^${_txz_sbo_pkg}:"; then
-                    mkdir -p "$PKG/install"
-                    printf '%s\n' "$_txz_desc" | sed "s/^${_txz_sbo_pkg}:/${PRGNAM}:/" > "$PKG/install/slack-desc"
-                fi
-            fi
-        fi
-    fi
-
-    _txz_destino="${_cat_out_dir}/${PRGNAM}-${VERSION}-${ARCH}-${BUILD}${TAG}.txz"
+    _txz_destino="${_cat_out_dir}/${PRGNAM}-${VERSION}-${ARCH}-${BUILD}.txz"
     cd "$PKG" || exit 1
     cleandir "$PKG" >/dev/null 2>&1 || true
     /sbin/makepkg -l y -c n "$_txz_destino" || exit 1
@@ -940,7 +911,7 @@ f_disable() {
     printf '\n%sInstalando ...%s\n' "$VERDE" "$CIERRE"
     sleep 1
 
-    _dis_tmp_pkg="/tmp/${PRGNAM}-${VERSION}-${ARCH}-${BUILD}${TAG}.txz"
+    _dis_tmp_pkg="/tmp/${PRGNAM}-${VERSION}-${ARCH}-${BUILD}.txz"
     cd "$PKG" || exit 1
     cleandir "$PKG" >/dev/null 2>&1 || true
     /sbin/makepkg -l y -c n "$_dis_tmp_pkg" || exit 1
@@ -957,13 +928,21 @@ f_disable() {
 # ==============================================================================
 # 15. TAREAS FINALES, ACTUALIZACIÓN DE CACHÉS Y RESUMEN DE TIEMPO
 # ==============================================================================
-# Ejecuta el empaquetado correspondiente, actualiza las cachés del escritorio/sistema
-# (cacheupdater), muestra el tiempo total invertido (HH:MM:SS) y cierra con éxito.
+# Ejecuta el empaquetado correspondiente (incorporando F_slackdesc si se empaqueta
+# en txz y el script la define), actualiza las cachés del sistema (cacheupdater),
+# muestra el tiempo total invertido (HH:MM:SS) y cierra con éxito.
 f_tareasFinales() {
     case "$PACKAGETYPE" in
-        xzm) f_xzm ;;
-        txz) f_txz ;;
-        *)   f_disable ;;
+        xzm)
+            f_xzm
+            ;;
+        txz)
+            command -v F_slackdesc >/dev/null 2>&1 && F_slackdesc
+            f_txz
+            ;;
+        *)
+            f_disable
+            ;;
     esac
 
     clear

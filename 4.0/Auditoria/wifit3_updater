@@ -2,7 +2,7 @@
 
 # Script by www.seguridadwireless.net
 
-SCRIPT_VERSION=20261227
+SCRIPT_VERSION=20261230
 
 ############################################################
 ## Funciones comunes. Su nombre empieza por f_ ##
@@ -59,6 +59,25 @@ sed 's|sbin|bin|g' -i setup.cfg
 printf '\n%sCompilando ...%s\n' "$VERDE" "$CIERRE"
 python -m build --wheel --no-isolation
 python -m installer --destdir=$PKG dist/*.whl
+}
+
+# Descripcion del paquete para empaquetado txz
+F_slackdesc(){
+mkdir -p "$PKG/install"
+ESPACIOS=$(printf "%${#PRGNAM}s" "")
+cat << EOF > "$PKG/install/slack-desc"
+${ESPACIOS}|-----handy-ruler------------------------------------------------------|
+$PRGNAM: $PRGNAM (Herramienta automatizada de auditoría para redes WiFi)
+$PRGNAM:
+$PRGNAM: Wifite es una herramienta diseñada para automatizar ataques contra
+$PRGNAM: múltiples redes inalámbricas cifradas con WEP, WPA/WPA2 y WPS
+$PRGNAM: coordinando aircrack-ng, reaver, bully, cowpatty, hashcat y hcxtools.
+$PRGNAM:
+$PRGNAM: Web: $WEB
+$PRGNAM:
+$PRGNAM:
+$PRGNAM:
+EOF
 }
 
 ###################################

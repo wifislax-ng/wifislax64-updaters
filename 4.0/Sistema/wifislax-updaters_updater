@@ -2,7 +2,7 @@
 
 # Script for www.seguridadwireless.net by vk496 (Optimizado POSIX)
 
-SCRIPT_VERSION=20261227
+SCRIPT_VERSION=20261230
 
 ############################################################
 ## Funciones comunes. Su nombre empieza por f_             ##
@@ -263,6 +263,28 @@ F_final() {
         printf '%bBye Bye%b\n\n' "$VERDE" "$CIERRE"
         exit 0
     fi
+}
+
+# Descripcion del paquete para empaquetado txz
+F_slackdesc(){
+mkdir -p "$PKG/install"
+
+# Calculamos los espacios exactos que ocupa el nombre del paquete
+ESPACIOS=$(printf '%s' "$PRGNAM" | tr '[:print:]' ' ')
+
+cat << EOF > "$PKG/install/slack-desc"
+${ESPACIOS}|-----handy-ruler------------------------------------------------------|
+$PRGNAM: $PRGNAM (Colección de scripts actualizadores para Wifislax)
+$PRGNAM:
+$PRGNAM: Conjunto de scripts automatizados para descargar, compilar,
+$PRGNAM: empaquetar e instalar las últimas versiones de aplicaciones y
+$PRGNAM: herramientas de auditoría en Wifislax.
+$PRGNAM:
+$PRGNAM: Web: https://github.com/wifislax-ng/wifislax64-updaters
+$PRGNAM:
+$PRGNAM:
+$PRGNAM:
+EOF
 }
 
 ###################################

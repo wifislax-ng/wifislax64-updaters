@@ -2,7 +2,7 @@
 
 # Script by www.seguridadwireless.net
 
-SCRIPT_VERSION=20261227
+SCRIPT_VERSION=20261230
 
 ############################################################
 ## Funciones comunes. Su nombre empieza por f_ ##
@@ -38,6 +38,25 @@ if [ -f setup.py ]; then
 else
 	install -Dm755 "$PRGNAM.py" "$PKG/usr/bin/$PRGNAM" || exit 1
 fi
+}
+
+# Descripcion del paquete para empaquetado txz
+F_slackdesc(){
+mkdir -p "$PKG/install"
+ESPACIOS=$(printf "%${#PRGNAM}s" "")
+cat << EOF > "$PKG/install/slack-desc"
+${ESPACIOS}|-----handy-ruler------------------------------------------------------|
+$PRGNAM: $PRGNAM (Utilidad de desautenticación continua para redes WiFi)
+$PRGNAM:
+$PRGNAM: wifijammer es un script escrito en Python y Scapy que escanea todos
+$PRGNAM: los canales inalámbricos disponibles y envía tramas de
+$PRGNAM: desautenticación para probar la resiliencia de clientes y APs WiFi.
+$PRGNAM:
+$PRGNAM: Web: $WEB
+$PRGNAM:
+$PRGNAM:
+$PRGNAM:
+EOF
 }
 
 ###################################

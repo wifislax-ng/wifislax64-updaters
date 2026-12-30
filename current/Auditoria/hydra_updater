@@ -2,7 +2,7 @@
 
 # Script by www.seguridadwireless.net
 
-SCRIPT_VERSION=20261227
+SCRIPT_VERSION=20261230
 
 ############################################################
 ## Funciones comunes. Su nombre empieza por f_ ##
@@ -51,6 +51,25 @@ printf '\n%sCompilando ...%s\n' "$VERDE" "$CIERRE"
 sleep 1
 make || exit 1
 make DESTDIR="${PKG}" MANDIR=/man/man1 DATADIR=/share/hydra install || exit 1
+}
+
+# Descripcion del paquete para empaquetado txz
+F_slackdesc(){
+mkdir -p "$PKG/install"
+ESPACIOS=$(printf "%${#PRGNAM}s" "")
+cat << EOF > "$PKG/install/slack-desc"
+${ESPACIOS}|-----handy-ruler------------------------------------------------------|
+$PRGNAM: $PRGNAM (Herramienta rápida de auditoría de autenticación en red)
+$PRGNAM:
+$PRGNAM: THC-Hydra es una herramienta paralelizada de pruebas de intrusión y
+$PRGNAM: auditoría de contraseñas en línea capaz de realizar ataques contra
+$PRGNAM: decenas de protocolos de red como SSH, FTP, HTTP, SMB y bases de datos.
+$PRGNAM:
+$PRGNAM: Web: $WEB
+$PRGNAM:
+$PRGNAM:
+$PRGNAM:
+EOF
 }
 
 ###################################

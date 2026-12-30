@@ -2,7 +2,7 @@
 
 # Script by www.seguridadwireless.net
 
-SCRIPT_VERSION=20261227
+SCRIPT_VERSION=20261230
 
 ############################################################
 ## Funciones comunes. Su nombre empieza por f_ ##
@@ -34,6 +34,25 @@ sleep 1
 
 make PRODUCTION=1 || exit 1
 make DESTDIR="$PKG" PREFIX=/usr PRODUCTION=1 install || exit 1
+}
+
+# Descripcion del paquete para empaquetado txz
+F_slackdesc(){
+mkdir -p "$PKG/install"
+ESPACIOS=$(printf "%${#PRGNAM}s" "")
+cat << EOF > "$PKG/install/slack-desc"
+${ESPACIOS}|-----handy-ruler------------------------------------------------------|
+$PRGNAM: $PRGNAM (Captura de paquetes WiFi y PMKID en formato pcapng)
+$PRGNAM:
+$PRGNAM: hcxdumptool es una herramienta ligera diseñada para capturar tramas
+$PRGNAM: inalámbricas 802.11, handshakes EAPOL y PMKID directamente en
+$PRGNAM: formato pcapng para su análisis con hcxtools y hashcat.
+$PRGNAM:
+$PRGNAM: Web: $WEB
+$PRGNAM:
+$PRGNAM:
+$PRGNAM:
+EOF
 }
 
 ###################################

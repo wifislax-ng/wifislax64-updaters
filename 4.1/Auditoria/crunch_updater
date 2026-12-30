@@ -2,7 +2,7 @@
 
 # Script by www.seguridadwireless.net
 
-SCRIPT_VERSION=20261227
+SCRIPT_VERSION=20261230
 
 ############################################################
 ## Funciones comunes. Su nombre empieza por f_ ##
@@ -34,6 +34,25 @@ printf '\n%sCompilando ...%s\n' "$VERDE" "$CIERRE"
 PREFIX=/usr make || return 1
 install -Dm755 crunch "$PKG/usr/bin/crunch" || return 1
 install -Dm644 charset.lst "$PKG/usr/share/crunch/charset.lst" || return 1
+}
+
+# Descripcion del paquete para empaquetado txz
+F_slackdesc(){
+mkdir -p "$PKG/install"
+ESPACIOS=$(printf "%${#PRGNAM}s" "")
+cat << EOF > "$PKG/install/slack-desc"
+${ESPACIOS}|-----handy-ruler------------------------------------------------------|
+$PRGNAM: $PRGNAM (Generador de diccionarios y listas de palabras)
+$PRGNAM:
+$PRGNAM: Crunch es un generador de listas de palabras capaz de crear todas
+$PRGNAM: las combinaciones y permutaciones posibles a partir de un conjunto
+$PRGNAM: de caracteres y patrones definidos por el usuario.
+$PRGNAM:
+$PRGNAM: Web: $WEB
+$PRGNAM:
+$PRGNAM:
+$PRGNAM:
+EOF
 }
 
 ###################################

@@ -2,7 +2,7 @@
 
 # Script by www.seguridadwireless.net
 
-SCRIPT_VERSION=20261221
+SCRIPT_VERSION=20261230
 
 ############################################################
 ## Funciones comunes. Su nombre empieza por f_ ##
@@ -55,6 +55,28 @@ Type=Application
 EOF
 
 chmod 644 "$PKG/usr/share/applications/$PRGNAM.desktop"
+}
+
+# Descripcion del paquete para empaquetado txz
+F_slackdesc(){
+mkdir -p "$PKG/install"
+
+# Calculamos los espacios exactos que ocupa el nombre del paquete
+ESPACIOS=$(printf '%s' "$PRGNAM" | tr '[:print:]' ' ')
+
+cat << EOF > "$PKG/install/slack-desc"
+${ESPACIOS}|-----handy-ruler------------------------------------------------------|
+$PRGNAM: $PRGNAM (Script auxiliar para instalar bibliotecas en Wine)
+$PRGNAM:
+$PRGNAM: Winetricks es una herramienta auxiliar que facilita la descarga e
+$PRGNAM: instalación de bibliotecas redistribuibles de Windows (DLLs),
+$PRGNAM: fuentes y ajustes necesarios para ejecutar programas en Wine.
+$PRGNAM:
+$PRGNAM: Web: https://github.com/Winetricks/winetricks
+$PRGNAM:
+$PRGNAM:
+$PRGNAM:
+EOF
 }
 
 ###################################

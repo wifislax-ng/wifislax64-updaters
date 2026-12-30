@@ -2,7 +2,7 @@
 
 # Script by www.seguridadwireless.net
 
-SCRIPT_VERSION=20261227
+SCRIPT_VERSION=20261230
 
 ############################################################
 ## Funciones comunes. Su nombre empieza por f_ ##
@@ -68,6 +68,25 @@ setenv PATH \${PATH}:\${JAVA_HOME}/bin
 EOF
 
 chmod 755 etc/profile.d/*
+}
+
+# Descripcion del paquete para empaquetado txz
+F_slackdesc(){
+mkdir -p "$PKG/install"
+ESPACIOS=$(printf "%${#PRGNAM}s" "")
+cat << EOF > "$PKG/install/slack-desc"
+${ESPACIOS}|-----handy-ruler------------------------------------------------------|
+$PRGNAM: $PRGNAM (Java Platform, Standard Edition Development Kit)
+$PRGNAM:
+$PRGNAM: Java SE Development Kit (JDK) es el entorno de desarrollo oficial
+$PRGNAM: de Oracle para compilar, depurar y ejecutar aplicaciones y applets
+$PRGNAM: desarrollados en el lenguaje de programación Java.
+$PRGNAM:
+$PRGNAM: Web: $WEB
+$PRGNAM:
+$PRGNAM:
+$PRGNAM:
+EOF
 }
 
 ###################################

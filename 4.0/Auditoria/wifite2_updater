@@ -2,7 +2,7 @@
 
 # Script by www.seguridadwireless.net
 
-SCRIPT_VERSION=20261227
+SCRIPT_VERSION=20261230
 
 ############################################################
 ## Funciones comunes. Su nombre empieza por f_ ##
@@ -60,6 +60,25 @@ printf '\n%sCompilando ...%s\n' "$VERDE" "$CIERRE"
 python -m build --wheel --no-isolation
 python -m installer --destdir=$PKG dist/*.whl
 install -Dm 644 wordlists/wordlist-probable.txt -t $PKG/usr/share/dict/
+}
+
+# Descripcion del paquete para empaquetado txz
+F_slackdesc(){
+mkdir -p "$PKG/install"
+ESPACIOS=$(printf "%${#PRGNAM}s" "")
+cat << EOF > "$PKG/install/slack-desc"
+${ESPACIOS}|-----handy-ruler------------------------------------------------------|
+$PRGNAM: $PRGNAM (Herramienta automatizada de auditoría de redes inalámbricas)
+$PRGNAM:
+$PRGNAM: Wifite2 es una herramienta escrita en Python diseñada para automatizar
+$PRGNAM: auditorías de seguridad sobre redes WiFi WEP, WPA/WPA2 y WPS mediante
+$PRGNAM: aircrack-ng, reaver, bully, hashcat y hcxtools.
+$PRGNAM:
+$PRGNAM: Web: $WEB
+$PRGNAM:
+$PRGNAM:
+$PRGNAM:
+EOF
 }
 
 ###################################

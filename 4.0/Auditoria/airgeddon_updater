@@ -2,7 +2,7 @@
 
 # Script by www.seguridadwireless.net
 
-SCRIPT_VERSION=20261227
+SCRIPT_VERSION=20261230
 
 ############################################################
 ## Funciones comunes. Su nombre empieza por f_ ##
@@ -39,24 +39,43 @@ printf '\n%sConfigurando ...%s\n' "$VERDE" "$CIERRE"
 sleep 1
 
 mkdir -p "$PKG/usr/bin"
-mkdir -p "$PKG/usr/share/airgeddon"
+mkdir -p "$PKG/usr/share/$PRGNAM"
 
 rm -rf -- *.md .git* .editor* binaries imgs Dockerfile pindb_checksum.txt
 
-cp -a --no-preserve=ownership . "$PKG/usr/share/airgeddon/"
-find "$PKG/usr/share/airgeddon" -type f -name "*.sh" -exec chmod +x {} +
+cp -a --no-preserve=ownership . "$PKG/usr/share/$PRGNAM/"
+find "$PKG/usr/share/$PRGNAM" -type f -name "*.sh" -exec chmod +x {} +
 
-if [ -f "$PKG/usr/share/airgeddon/.airgeddonrc" ]; then
-    sed -i -E 's/^(AIRGEDDON_AUTO_UPDATE=)"?true"?/\1false/' "$PKG/usr/share/airgeddon/.airgeddonrc"
+if [ -f "$PKG/usr/share/$PRGNAM/.airgeddonrc" ]; then
+    sed -i -E 's/^(AIRGEDDON_AUTO_UPDATE=)"?true"?/\1false/' "$PKG/usr/share/$PRGNAM/.airgeddonrc"
 fi
 
-cat > "$PKG/usr/bin/airgeddon" << 'EOF'
+cat > "$PKG/usr/bin/$PRGNAM" << EOF
 #!/bin/sh
-cd /usr/share/airgeddon || exit 1
-exec bash airgeddon.sh "$@"
+cd /usr/share/$PRGNAM || exit 1
+exec bash airgeddon.sh "\$@"
 EOF
 
-chmod a+x "$PKG/usr/bin/airgeddon"
+chmod a+x "$PKG/usr/bin/$PRGNAM"
+}
+
+# Descripcion del paquete para empaquetado txz
+F_slackdesc(){
+mkdir -p "$PKG/install"
+ESPACIOS=$(printf "%${#PRGNAM}s" "")
+cat << EOF > "$PKG/install/slack-desc"
+${ESPACIOS}|-----handy-ruler------------------------------------------------------|
+$PRGNAM: $PRGNAM (Script multiuso de auditoría para redes inalámbricas)
+$PRGNAM:
+$PRGNAM: Airgeddon es un script multiuso escrito en bash para sistemas Linux
+$PRGNAM: diseñado para auditar redes inalámbricas mediante múltiples métodos
+$PRGNAM: de ataque, soporte de gemelo malvado, WPS, PMKID y captura WPA/WPA2.
+$PRGNAM:
+$PRGNAM: Web: $WEB
+$PRGNAM:
+$PRGNAM:
+$PRGNAM:
+EOF
 }
 
 ###################################

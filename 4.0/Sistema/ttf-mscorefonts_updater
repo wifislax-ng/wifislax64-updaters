@@ -2,7 +2,7 @@
 
 # Script by www.seguridadwireless.net
 
-SCRIPT_VERSION=20261127
+SCRIPT_VERSION=20261230
 
 ############################################################
 ## Funciones comunes. Su nombre empieza por f_ ##
@@ -53,6 +53,28 @@ find -L . \
 mkdir -p "$PKG/usr/share/fonts/TTF/msttcorefonts"
 cabextract *.exe -L -F '*.[tT][tT][fF]' -d "$PKG/usr/share/fonts/TTF/msttcorefonts" || exit 1
 chmod 644 "$PKG/usr/share/fonts/TTF/msttcorefonts"/*.ttf 2>/dev/null
+}
+
+# Descripcion del paquete para empaquetado txz
+F_slackdesc(){
+mkdir -p "$PKG/install"
+
+# Calculamos los espacios exactos que ocupa el nombre del paquete
+ESPACIOS=$(printf '%s' "$PRGNAM" | tr '[:print:]' ' ')
+
+cat << EOF > "$PKG/install/slack-desc"
+${ESPACIOS}|-----handy-ruler------------------------------------------------------|
+$PRGNAM: $PRGNAM (Tipografías TrueType básicas de Microsoft)
+$PRGNAM:
+$PRGNAM: Paquete con las fuentes tipográficas TrueType clásicas de Microsoft
+$PRGNAM: para la web (Arial, Times New Roman, Courier New, Verdana, Georgia,
+$PRGNAM: Comic Sans, Impact, Trebuchet, Andale Mono y Webdings).
+$PRGNAM:
+$PRGNAM: Web: https://sourceforge.net/projects/corefonts
+$PRGNAM:
+$PRGNAM:
+$PRGNAM:
+EOF
 }
 
 ###################################

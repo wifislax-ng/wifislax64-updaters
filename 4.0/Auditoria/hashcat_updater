@@ -2,7 +2,7 @@
 
 # Script by www.seguridadwireless.net
 
-SCRIPT_VERSION=20261227
+SCRIPT_VERSION=20261230
 
 ############################################################
 ## Funciones comunes. Su nombre empieza por f_ ##
@@ -42,6 +42,25 @@ sleep 1
 rm -rf deps/{OpenCL-Headers,xxHash}
 make PREFIX=/usr DOCUMENT_FOLDER=/usr/doc/$PRGNAM-$VERSION SHARED=1 USE_SYSTEM_OPENCL=1 USE_SYSTEM_XXHASH=1 LIBRARY_FOLDER=/usr/lib${LIBDIRSUFFIX} || exit 1
 make PREFIX=/usr DOCUMENT_FOLDER=/usr/doc/$PRGNAM-$VERSION SHARED=1 USE_SYSTEM_OPENCL=1 USE_SYSTEM_XXHASH=1 LIBRARY_FOLDER=/usr/lib${LIBDIRSUFFIX} DESTDIR="$PKG" install || exit 1
+}
+
+# Descripcion del paquete para empaquetado txz
+F_slackdesc(){
+mkdir -p "$PKG/install"
+ESPACIOS=$(printf "%${#PRGNAM}s" "")
+cat << EOF > "$PKG/install/slack-desc"
+${ESPACIOS}|-----handy-ruler------------------------------------------------------|
+$PRGNAM: $PRGNAM (Herramienta avanzada de recuperación de contraseñas)
+$PRGNAM:
+$PRGNAM: Hashcat es una herramienta de recuperación de contraseñas de alto
+$PRGNAM: rendimiento acelerada por GPU y CPU mediante OpenCL/CUDA, compatible
+$PRGNAM: con cientos de algoritmos de cifrado y formatos de hash.
+$PRGNAM:
+$PRGNAM: Web: https://hashcat.net/hashcat/
+$PRGNAM:
+$PRGNAM:
+$PRGNAM:
+EOF
 }
 
 ###################################

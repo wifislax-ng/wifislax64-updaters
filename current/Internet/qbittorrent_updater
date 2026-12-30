@@ -2,7 +2,7 @@
 
 # Script by www.seguridadwireless.net
 
-SCRIPT_VERSION=20261227
+SCRIPT_VERSION=20261230
 
 ############################################################
 ## Funciones comunes. Su nombre empieza por f_ ##
@@ -55,6 +55,25 @@ DESTDIR="$PKG" cmake --install build --strip || exit 1
 
 # Eliminamos ficheros .la
 rm -f "$PKG"/lib${LIBDIRSUFFIX}/*.la "$PKG"/usr/lib${LIBDIRSUFFIX}/*.la
+}
+
+# Descripcion del paquete para empaquetado txz
+F_slackdesc(){
+mkdir -p "$PKG/install"
+ESPACIOS=$(printf "%${#PRGNAM}s" "")
+cat << EOF > "$PKG/install/slack-desc"
+${ESPACIOS}|-----handy-ruler------------------------------------------------------|
+$PRGNAM: $PRGNAM (Cliente BitTorrent multiplataforma ligero en Qt)
+$PRGNAM:
+$PRGNAM: qBittorrent es un cliente P2P BitTorrent libre basado en libtorrent y
+$PRGNAM: Qt que ofrece buscador integrado, soporte RSS, control remoto web,
+$PRGNAM: cifrado y gestión avanzada de trackers y descargas.
+$PRGNAM:
+$PRGNAM: Web: https://www.qbittorrent.org
+$PRGNAM:
+$PRGNAM:
+$PRGNAM:
+EOF
 }
 
 ###################################

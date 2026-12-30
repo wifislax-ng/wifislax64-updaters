@@ -2,7 +2,7 @@
 
 # Script by www.seguridadwireless.net
 
-SCRIPT_VERSION=20261127
+SCRIPT_VERSION=20261230
 
 ############################################################
 ## Funciones comunes. Su nombre empieza por f_ ##
@@ -34,6 +34,28 @@ sleep 1
 mkdir -p "$PKG/usr/share/wine/mono"
 mv -f "$SOURCES" "$PKG/usr/share/wine/mono/" || exit 1
 chmod 644 "$PKG/usr/share/wine/mono/$SOURCES"
+}
+
+# Descripcion del paquete para empaquetado txz
+F_slackdesc(){
+mkdir -p "$PKG/install"
+
+# Calculamos los espacios exactos que ocupa el nombre del paquete
+ESPACIOS=$(printf '%s' "$PRGNAM" | tr '[:print:]' ' ')
+
+cat << EOF > "$PKG/install/slack-desc"
+${ESPACIOS}|-----handy-ruler------------------------------------------------------|
+$PRGNAM: $PRGNAM (Soporte de aplicaciones .NET Framework para Wine)
+$PRGNAM:
+$PRGNAM: Implementación de código abierto de Microsoft .NET Framework
+$PRGNAM: basada en Mono para Wine, permitiendo ejecutar aplicaciones
+$PRGNAM: Windows desarrolladas en C# y .NET sin instalar runtimes nativos.
+$PRGNAM:
+$PRGNAM: Web: https://wiki.winehq.org/Mono
+$PRGNAM:
+$PRGNAM:
+$PRGNAM:
+EOF
 }
 
 ###################################

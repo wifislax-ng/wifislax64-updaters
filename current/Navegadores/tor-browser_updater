@@ -2,7 +2,7 @@
 
 # Script by www.seguridadwireless.net
 
-SCRIPT_VERSION=20261222
+SCRIPT_VERSION=20261230
 
 ############################################################
 ## Funciones comunes. Su nombre empieza por f_ ##
@@ -73,6 +73,28 @@ StartupWMClass=Tor Browser
 X-KDE-StartupNotify=false
 EOF
 chmod 0644 "$PKG/usr/share/applications/$PRGNAM.desktop" || exit 1
+}
+
+# Descripcion del paquete para empaquetado txz
+F_slackdesc(){
+mkdir -p "$PKG/install"
+
+# Calculamos los espacios exactos que ocupa el nombre del paquete
+ESPACIOS=$(printf '%s' "$PRGNAM" | tr '[:print:]' ' ')
+
+cat << EOF > "$PKG/install/slack-desc"
+${ESPACIOS}|-----handy-ruler------------------------------------------------------|
+$PRGNAM: $PRGNAM (Navegador web anónimo basado en la red Tor)
+$PRGNAM:
+$PRGNAM: Tor Browser es un navegador basado en Firefox preconfigurado para
+$PRGNAM: proteger la privacidad y el anonimato en línea, enrutando el tráfico
+$PRGNAM: a través de la red Tor y bloqueando rastreadores y huellas digitales.
+$PRGNAM:
+$PRGNAM: Web: https://www.torproject.org
+$PRGNAM:
+$PRGNAM:
+$PRGNAM:
+EOF
 }
 
 ###################################

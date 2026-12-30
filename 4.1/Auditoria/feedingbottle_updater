@@ -2,7 +2,7 @@
 
 # Script by www.seguridadwireless.net
 
-SCRIPT_VERSION=20261227
+SCRIPT_VERSION=20261230
 
 ############################################################
 ## Funciones comunes. Su nombre empieza por f_ ##
@@ -43,6 +43,25 @@ printf '\n%sCompilando ...%s\n' "$VERDE" "$CIERRE"
 sleep 1
 g++ -std=c++11 $SLKCFLAGS $(fltk-config --cxxflags) feedingbottle.cxx $(fltk-config --ldflags) -o feedingbottle || exit 1
 install -Dm 755 feedingbottle "$PKG/usr/bin/feedingbottle" || exit 1
+}
+
+# Descripcion del paquete para empaquetado txz
+F_slackdesc(){
+mkdir -p "$PKG/install"
+ESPACIOS=$(printf "%${#PRGNAM}s" "")
+cat << EOF > "$PKG/install/slack-desc"
+${ESPACIOS}|-----handy-ruler------------------------------------------------------|
+$PRGNAM: $PRGNAM (Interfaz gráfica FLTK para la suite aircrack-ng)
+$PRGNAM:
+$PRGNAM: FeedingBottle es una interfaz gráfica ligera desarrollada en FLTK
+$PRGNAM: que facilita la auditoría de redes inalámbricas WEP y WPA/WPA2
+$PRGNAM: automatizando comandos de airodump-ng, aireplay-ng y aircrack-ng.
+$PRGNAM:
+$PRGNAM: Web: $WEB
+$PRGNAM:
+$PRGNAM:
+$PRGNAM:
+EOF
 }
 
 ###################################

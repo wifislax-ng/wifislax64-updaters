@@ -2,7 +2,7 @@
 
 # Script by www.seguridadwireless.net
 
-SCRIPT_VERSION=20261227
+SCRIPT_VERSION=20261230
 
 ############################################################
 ## Funciones comunes. Su nombre empieza por f_ ##
@@ -57,6 +57,25 @@ sleep 1
 make || exit 1
 make install DESTDIR="$PKG" || exit 1
 cd ..
+}
+
+# Descripcion del paquete para empaquetado txz
+F_slackdesc(){
+mkdir -p "$PKG/install"
+ESPACIOS=$(printf "%${#PRGNAM}s" "")
+cat << EOF > "$PKG/install/slack-desc"
+${ESPACIOS}|-----handy-ruler------------------------------------------------------|
+$PRGNAM: $PRGNAM (Suite integral para ataques Man-In-The-Middle en LAN)
+$PRGNAM:
+$PRGNAM: Ettercap es una suite completa para ataques Man-In-The-Middle que
+$PRGNAM: permite capturar tráfico en vivo, filtrar contenido al vuelo,
+$PRGNAM: realizar envenenamiento ARP y analizar protocolos de red.
+$PRGNAM:
+$PRGNAM: Web: https://www.ettercap-project.org
+$PRGNAM:
+$PRGNAM:
+$PRGNAM:
+EOF
 }
 
 ###################################

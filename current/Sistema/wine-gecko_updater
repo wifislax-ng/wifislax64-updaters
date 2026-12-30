@@ -2,7 +2,7 @@
 
 # Script by www.seguridadwireless.net
 
-SCRIPT_VERSION=20261127
+SCRIPT_VERSION=20261230
 
 ############################################################
 ## Funciones comunes. Su nombre empieza por f_ ##
@@ -35,6 +35,28 @@ fi
 mkdir -p "$PKG/usr/share/wine/gecko"
 mv -f *."$EXTENSION" "$PKG/usr/share/wine/gecko/" || exit 1
 chmod 644 "$PKG/usr/share/wine/gecko"/*
+}
+
+# Descripcion del paquete para empaquetado txz
+F_slackdesc(){
+mkdir -p "$PKG/install"
+
+# Calculamos los espacios exactos que ocupa el nombre del paquete
+ESPACIOS=$(printf '%s' "$PRGNAM" | tr '[:print:]' ' ')
+
+cat << EOF > "$PKG/install/slack-desc"
+${ESPACIOS}|-----handy-ruler------------------------------------------------------|
+$PRGNAM: $PRGNAM (Motor de renderizado HTML Gecko para Wine)
+$PRGNAM:
+$PRGNAM: Implementación del motor de renderizado web Gecko de Mozilla
+$PRGNAM: empaquetado para Wine, necesario para que aplicaciones Windows
+$PRGNAM: que incrustan Internet Explorer muestren contenido web.
+$PRGNAM:
+$PRGNAM: Web: https://wiki.winehq.org/Gecko
+$PRGNAM:
+$PRGNAM:
+$PRGNAM:
+EOF
 }
 
 ###################################

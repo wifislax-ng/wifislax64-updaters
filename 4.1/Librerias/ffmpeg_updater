@@ -2,7 +2,7 @@
 
 # Script by www.seguridadwireless.net
 
-SCRIPT_VERSION=20261227
+SCRIPT_VERSION=20261230
 
 ############################################################
 ## Funciones comunes. Su nombre empieza por f_ ##
@@ -171,6 +171,25 @@ LDFLAGS="-L/usr/lib${LIBDIRSUFFIX}" \
   
 make || exit 1
 make install DESTDIR="$PKG" || exit 1
+}
+
+# Descripcion del paquete para empaquetado txz
+F_slackdesc(){
+mkdir -p "$PKG/install"
+ESPACIOS=$(printf "%${#PRGNAM}s" "")
+cat << EOF > "$PKG/install/slack-desc"
+${ESPACIOS}|-----handy-ruler------------------------------------------------------|
+$PRGNAM: $PRGNAM (Solución completa multiplataforma para audio y vídeo)
+$PRGNAM:
+$PRGNAM: FFmpeg es un marco multimedia completo para decodificar, codificar,
+$PRGNAM: transcodificar, multiplexar, transmitir y reproducir prácticamente
+$PRGNAM: cualquier formato de audio y vídeo existente.
+$PRGNAM:
+$PRGNAM: Web: https://ffmpeg.org
+$PRGNAM:
+$PRGNAM:
+$PRGNAM:
+EOF
 }
 
 ###################################

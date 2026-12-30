@@ -2,7 +2,7 @@
 
 # Script by www.seguridadwireless.net
 
-SCRIPT_VERSION=20261125
+SCRIPT_VERSION=20261230
 
 ############################################################
 ## Funciones comunes. Su nombre empieza por f_ ##
@@ -128,6 +128,28 @@ printf '%b\n' "${VERDE}Filtrando firmwares compatibles con el kernel ${AMARILLO}
 
 # 6. Limpiamos temporales
 rm -rf "$PKG/boot/tmp_amd" "$PKG/boot/tmp_intel" "$PKG/tmp_fw"
+}
+
+# Descripcion del paquete para empaquetado txz
+F_slackdesc(){
+mkdir -p "$PKG/install"
+
+# Calculamos los espacios exactos que ocupa el nombre del paquete
+ESPACIOS=$(printf '%s' "$PRGNAM" | tr '[:print:]' ' ')
+
+cat << EOF > "$PKG/install/slack-desc"
+${ESPACIOS}|-----handy-ruler------------------------------------------------------|
+$PRGNAM: $PRGNAM (Firmwares y microcódigos del kernel Linux)
+$PRGNAM:
+$PRGNAM: Colección actualizada de firmwares binarios para dispositivos de
+$PRGNAM: red, tarjetas inalámbricas, gráficos y periféricos compatibles
+$PRGNAM: con el kernel Linux, incluyendo microcódigos de CPU Intel y AMD.
+$PRGNAM:
+$PRGNAM: Web: https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git
+$PRGNAM:
+$PRGNAM:
+$PRGNAM:
+EOF
 }
 
 ###################################

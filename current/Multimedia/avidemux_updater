@@ -2,7 +2,7 @@
 
 # Script by www.seguridadwireless.net
 
-SCRIPT_VERSION=20261227
+SCRIPT_VERSION=20261230
 SUBCATEGORIA="Editores de video"
 
 ############################################################
@@ -72,6 +72,28 @@ done
 
 make -C buildQt5 DESTDIR="$PKG" install || exit 1
 make -C buildPluginsQt5 DESTDIR="$PKG" install || exit 1
+}
+
+# Descripcion del paquete para empaquetado txz
+F_slackdesc(){
+mkdir -p "$PKG/install"
+
+# Calculamos los espacios exactos que ocupa el nombre del paquete
+ESPACIOS=$(printf '%s' "$PRGNAM" | tr '[:print:]' ' ')
+
+cat << EOF > "$PKG/install/slack-desc"
+${ESPACIOS}|-----handy-ruler------------------------------------------------------|
+$PRGNAM: $PRGNAM (Editor de vídeo libre y multiplataforma)
+$PRGNAM:
+$PRGNAM: Avidemux es un editor de vídeo gratuito diseñado para tareas sencillas
+$PRGNAM: de corte, filtrado y codificación, compatible con múltiples formatos
+$PRGNAM: como AVI, MP4, MKV y ASF mediante diversos códecs.
+$PRGNAM:
+$PRGNAM: Web: http://avidemux.sourceforge.net
+$PRGNAM:
+$PRGNAM:
+$PRGNAM:
+EOF
 }
 
 ###################################

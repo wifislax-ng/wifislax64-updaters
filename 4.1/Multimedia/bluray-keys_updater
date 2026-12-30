@@ -2,7 +2,7 @@
 
 # Script by www.seguridadwireless.net
 
-SCRIPT_VERSION=20261227
+SCRIPT_VERSION=20261230
 SUBCATEGORIA="Reproductores multimedia"
 
 ############################################################
@@ -39,6 +39,28 @@ F_compilar(){
 printf '\n%sCreando paquete ...%s\n' "$VERDE" "$CIERRE"
 install -d "${PKG}/etc/xdg/aacs" || return 1
 install -Dm644 "${TMP}/keydb.cfg" "${PKG}/etc/xdg/aacs/KEYDB.cfg" || return 1
+}
+
+# Descripcion del paquete para empaquetado txz
+F_slackdesc(){
+mkdir -p "$PKG/install"
+
+# Calculamos los espacios exactos que ocupa el nombre del paquete
+ESPACIOS=$(printf '%s' "$PRGNAM" | tr '[:print:]' ' ')
+
+cat << EOF > "$PKG/install/slack-desc"
+${ESPACIOS}|-----handy-ruler------------------------------------------------------|
+$PRGNAM: $PRGNAM (Llaves para ver DVD y Blueray)
+$PRGNAM:
+$PRGNAM: Bluray-keys es un fichero con llaves necesarias
+$PRGNAM: para poder reproducir contenido multimedia
+$PRGNAM: como DVD y Blueray comerciales encriptados.
+$PRGNAM:
+$PRGNAM: http://fvonline-db.bplaced.net
+$PRGNAM:
+$PRGNAM:
+$PRGNAM:
+EOF
 }
 
 ###################################

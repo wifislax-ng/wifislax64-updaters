@@ -2,7 +2,7 @@
 
 # Script by www.seguridadwireless.net
 
-SCRIPT_VERSION=20261227
+SCRIPT_VERSION=20261230
 
 ############################################################
 ## Funciones comunes. Su nombre empieza por f_ ##
@@ -136,6 +136,25 @@ F_tareasFinales(){
 	printf '%sBye Bye%s\n\n' "$VERDE" "$CIERRE"
 
 	exit 0
+}
+
+# Descripcion del paquete para empaquetado txz
+F_slackdesc(){
+mkdir -p "$PKG/install"
+ESPACIOS=$(printf "%${#PRGNAM}s" "")
+cat << EOF > "$PKG/install/slack-desc"
+${ESPACIOS}|-----handy-ruler------------------------------------------------------|
+$PRGNAM: $PRGNAM (Colección oficial de juegos del entorno KDE)
+$PRGNAM:
+$PRGNAM: KDE Games es la colección oficial de juegos de mesa, lógica, cartas,
+$PRGNAM: estrategia y arcade desarrollados para el entorno de escritorio KDE
+$PRGNAM: (KPatience, KMines, KMahjongg, KSudoku, KBattleship, entre otros).
+$PRGNAM:
+$PRGNAM: Web: https://apps.kde.org/games/
+$PRGNAM:
+$PRGNAM:
+$PRGNAM:
+EOF
 }
 
 ###################################

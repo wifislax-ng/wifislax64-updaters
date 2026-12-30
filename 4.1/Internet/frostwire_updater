@@ -2,7 +2,7 @@
 
 # Script by www.seguridadwireless.net
 
-SCRIPT_VERSION=20261227
+SCRIPT_VERSION=20261230
 
 ############################################################
 ## Funciones comunes. Su nombre empieza por f_ ##
@@ -61,6 +61,25 @@ Terminal=false
 Type=Application
 Categories=Network;FileTransfer;P2P;
 MimeType=application/x-bittorrent;x-scheme-handler/magnet;
+EOF
+}
+
+# Descripcion del paquete para empaquetado txz
+F_slackdesc(){
+mkdir -p "$PKG/install"
+ESPACIOS=$(printf "%${#PRGNAM}s" "")
+cat << EOF > "$PKG/install/slack-desc"
+${ESPACIOS}|-----handy-ruler------------------------------------------------------|
+$PRGNAM: $PRGNAM (Cliente P2P BitTorrent y gestor de descargas en la nube)
+$PRGNAM:
+$PRGNAM: FrostWire es un cliente P2P gratuito y de código abierto basado en el
+$PRGNAM: protocolo BitTorrent con buscador integrado, gestor de descargas,
+$PRGNAM: reproductor multimedia y soporte para enlaces magnet.
+$PRGNAM:
+$PRGNAM: Web: https://www.frostwire.com
+$PRGNAM:
+$PRGNAM:
+$PRGNAM:
 EOF
 }
 

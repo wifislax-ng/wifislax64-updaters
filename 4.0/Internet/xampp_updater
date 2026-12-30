@@ -2,7 +2,7 @@
 
 # Script by www.seguridadwireless.net
 
-SCRIPT_VERSION=20261227
+SCRIPT_VERSION=20261230
 
 ############################################################
 ## Funciones comunes. Su nombre empieza por f_ ##
@@ -86,6 +86,25 @@ Type=Application
 EOF
 
 chmod -R a+rwX "$PKG/opt/lampp/htdocs"
+}
+
+# Descripcion del paquete para empaquetado txz
+F_slackdesc(){
+mkdir -p "$PKG/install"
+ESPACIOS=$(printf "%${#PRGNAM}s" "")
+cat << EOF > "$PKG/install/slack-desc"
+${ESPACIOS}|-----handy-ruler------------------------------------------------------|
+$PRGNAM: $PRGNAM (Entorno completo de servidor web Apache, MariaDB, PHP y Perl)
+$PRGNAM:
+$PRGNAM: XAMPP es una distribución gratuita y fácil de instalar que integra el
+$PRGNAM: servidor web Apache junto con MariaDB, PHP y Perl para entornos de
+$PRGNAM: desarrollo y pruebas web locales.
+$PRGNAM:
+$PRGNAM: Web: https://www.apachefriends.org
+$PRGNAM:
+$PRGNAM:
+$PRGNAM:
+EOF
 }
 
 ###################################

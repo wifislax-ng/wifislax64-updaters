@@ -2,7 +2,7 @@
 
 # Script by www.seguridadwireless.net
 
-SCRIPT_VERSION=20261227
+SCRIPT_VERSION=20261230
 
 ############################################################
 ## Funciones comunes. Su nombre empieza por f_ ##
@@ -46,6 +46,25 @@ sleep 1
   
 meson compile -C build || exit 1
 DESTDIR="$PKG" meson install -C build || exit 1
+}
+
+# Descripcion del paquete para empaquetado txz
+F_slackdesc(){
+mkdir -p "$PKG/install"
+ESPACIOS=$(printf "%${#PRGNAM}s" "")
+cat << EOF > "$PKG/install/slack-desc"
+${ESPACIOS}|-----handy-ruler------------------------------------------------------|
+$PRGNAM: $PRGNAM (Juego clásico Conecta 4 para el entorno GNOME)
+$PRGNAM:
+$PRGNAM: Four-in-a-row es una implementación del clásico juego de mesa
+$PRGNAM: Conecta 4 para GNOME, en el que debes alinear cuatro fichas de tu
+$PRGNAM: color en horizontal, vertical o diagonal antes que tu oponente.
+$PRGNAM:
+$PRGNAM: Web: https://wiki.gnome.org/Apps/Four-in-a-row
+$PRGNAM:
+$PRGNAM:
+$PRGNAM:
+EOF
 }
 
 ###################################

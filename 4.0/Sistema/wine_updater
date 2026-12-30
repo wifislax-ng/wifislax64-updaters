@@ -2,7 +2,7 @@
 
 # Script by www.seguridadwireless.net
 
-SCRIPT_VERSION=20261223
+SCRIPT_VERSION=20261230
 
 ############################################################
 ## Funciones comunes. Su nombre empieza por f_ ##
@@ -138,6 +138,28 @@ chmod 644 "$PKG/etc/fonts/conf.avail/30-win32-aliases.conf" \
 
 # Ponemos nuestro icono custom en el wine.desktop
 sed -i 's/^Icon=wine$/Icon=wifislax-wine/' "$PKG/usr/share/applications/wine.desktop"
+}
+
+# Descripcion del paquete para empaquetado txz
+F_slackdesc(){
+mkdir -p "$PKG/install"
+
+# Calculamos los espacios exactos que ocupa el nombre del paquete
+ESPACIOS=$(printf '%s' "$PRGNAM" | tr '[:print:]' ' ')
+
+cat << EOF > "$PKG/install/slack-desc"
+${ESPACIOS}|-----handy-ruler------------------------------------------------------|
+$PRGNAM: $PRGNAM (Capa de compatibilidad para ejecutar software de Windows)
+$PRGNAM:
+$PRGNAM: Wine es una implementación de código abierto de la API de Windows
+$PRGNAM: sobre X11 y Linux que permite ejecutar programas y juegos de
+$PRGNAM: Microsoft Windows sin necesidad de disponer de una licencia nativa.
+$PRGNAM:
+$PRGNAM: Web: https://www.winehq.org
+$PRGNAM:
+$PRGNAM:
+$PRGNAM:
+EOF
 }
 
 ###################################

@@ -2,7 +2,7 @@
 
 # Script by www.seguridadwireless.net
 
-SCRIPT_VERSION=20261227
+SCRIPT_VERSION=20261230
 
 ############################################################
 ## Funciones comunes. Su nombre empieza por f_ ##
@@ -56,6 +56,25 @@ rm -rf "$GO_TMP"
 printf '\n%sInstalando ...%s\n' "$VERDE" "$CIERRE"
 sleep 1
 install -Dm 755 bettercap "$PKG/usr/bin/bettercap" || exit 1
+}
+
+# Descripcion del paquete para empaquetado txz
+F_slackdesc(){
+mkdir -p "$PKG/install"
+ESPACIOS=$(printf "%${#PRGNAM}s" "")
+cat << EOF > "$PKG/install/slack-desc"
+${ESPACIOS}|-----handy-ruler------------------------------------------------------|
+$PRGNAM: $PRGNAM (Framework de auditoría y ataques de red)
+$PRGNAM:
+$PRGNAM: Bettercap es una herramienta modular y extensible escrita en Go para
+$PRGNAM: realizar reconocimiento, monitorización y ataques MITM en redes
+$PRGNAM: WiFi, Bluetooth Low Energy (BLE), HID inalámbrico y Ethernet.
+$PRGNAM:
+$PRGNAM: Web: https://www.bettercap.org
+$PRGNAM:
+$PRGNAM:
+$PRGNAM:
+EOF
 }
 
 ###################################

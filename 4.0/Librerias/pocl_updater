@@ -2,7 +2,7 @@
 
 # Script by www.seguridadwireless.net
 
-SCRIPT_VERSION=20261227
+SCRIPT_VERSION=20261230
 
 ############################################################
 ## Funciones comunes. Su nombre empieza por f_ ##
@@ -55,6 +55,25 @@ sleep 1
 
 ninja -C build || exit 1
 DESTDIR="$PKG" ninja -C build install || exit 1
+}
+
+# Descripcion del paquete para empaquetado txz
+F_slackdesc(){
+mkdir -p "$PKG/install"
+ESPACIOS=$(printf "%${#PRGNAM}s" "")
+cat << EOF > "$PKG/install/slack-desc"
+${ESPACIOS}|-----handy-ruler------------------------------------------------------|
+$PRGNAM: $PRGNAM (Portable Computing Language - Implementación abierta de OpenCL)
+$PRGNAM:
+$PRGNAM: PoCL es una implementación portable y de código abierto del estándar
+$PRGNAM: OpenCL basada en Clang y LLVM, que permite ejecutar código OpenCL en
+$PRGNAM: CPU y otros dispositivos sin depender de controladores propietarios.
+$PRGNAM:
+$PRGNAM: Web: https://portablecl.org
+$PRGNAM:
+$PRGNAM:
+$PRGNAM:
+EOF
 }
 
 ###################################

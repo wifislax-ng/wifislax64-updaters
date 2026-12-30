@@ -2,7 +2,7 @@
 
 # Script by www.seguridadwireless.net
 
-SCRIPT_VERSION=20261227
+SCRIPT_VERSION=20261230
 
 ############################################################
 ## Funciones comunes. Su nombre empieza por f_ ##
@@ -38,6 +38,25 @@ F_compilar(){
 printf '\n%sCompilando ...%s\n' "$VERDE" "$CIERRE"
 make OPENSSL=1 || exit 1
 make DESTDIR="${PKG}" PREFIX=/usr install || exit 1
+}
+
+# Descripcion del paquete para empaquetado txz
+F_slackdesc(){
+mkdir -p "$PKG/install"
+ESPACIOS=$(printf "%${#PRGNAM}s" "")
+cat << EOF > "$PKG/install/slack-desc"
+${ESPACIOS}|-----handy-ruler------------------------------------------------------|
+$PRGNAM: $PRGNAM (Herramienta de explotación offline Pixie Dust para WPS)
+$PRGNAM:
+$PRGNAM: Pixiewps es una utilidad escrita en C diseñada para explotar de
+$PRGNAM: forma offline la vulnerabilidad Pixie Dust en puntos de acceso con
+$PRGNAM: baja entropía en la generación de nonces WPS (E-S1 y E-S2).
+$PRGNAM:
+$PRGNAM: Web: $WEB
+$PRGNAM:
+$PRGNAM:
+$PRGNAM:
+EOF
 }
 
 ###################################
