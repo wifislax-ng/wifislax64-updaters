@@ -19,7 +19,7 @@ esac
 # Eliminamos posibles ficheros viejos de modificaciones de scripts y compilaciones huérfanas anteriores
 rm -rf /opt/wifislax-updaters/*/*~ /usr/src/building-* >/dev/null 2>&1
 
-readonly SCRIPT_VERSION=20261223
+readonly SCRIPT_VERSION=20261230
 
 # Configuración de colores (segura para cualquier terminal)
 if [ -t 1 ] && command -v tput >/dev/null 2>&1 && [ "$(tput colors 2>/dev/null || echo 0)" -ge 8 ]; then
@@ -495,6 +495,20 @@ printf "\n%bCompilando kernel y módulos (%s)...%b\n\n" "$CYAN" "$MAKEFLAGS" "$R
 ejecutar_make all || exit 1
 
 KERNEL_VERSION=$(make -s kernelrelease)
+
+# Si esta misma versión de kernel ya existe instalada en pkgtools, incrementamos BUILD
+_build_num=1
+for _inst_k in /var/lib/pkgtools/packages/"${PRGNAM2}-${KERNEL_VERSION}-${ARCH}-"*; do
+    [ -e "$_inst_k" ] || continue
+    _inst_base="${_inst_k##*/}"
+    _inst_tag="${_inst_base##*-}"
+    _inst_num=$(printf '%s' "$_inst_tag" | awk '{match($0, /^[0-9]+/); print substr($0, RSTART, RLENGTH)}')
+    if [ -n "$_inst_num" ] && [ "$_inst_num" -ge "$_build_num" ]; then
+        _build_num=$(( _inst_num + 1 ))
+    fi
+done
+BUILD="$_build_num"
+
 CONTAINER="$HOME/$ESCRITORIO/$MODNAM-$KERNEL_VERSION-$ARCH-$BUILD$TAG"
 rm -rf "$CONTAINER"
 mkdir -p "$CONTAINER"
@@ -555,6 +569,7 @@ find scripts tools -type f -size +64c -perm -u+x ! -name "*.so" -exec sh -c '
     done
 ' _ {} +
 
+MODULO_ORIGEN="$HOME/$ESCRITORIO/$PRGNAM2-$KERNEL_VERSION-$ARCH-$BUILD$TAG.xzm"
 MODULO_FINAL="$HOME/$ESCRITORIO/$M0DNUM-$MODNAM-$KERNEL_VERSION-$ARCH-$BUILD$TAG.xzm"
 FUENTES_DESTINO="$PRGNAM-$KERNEL_VERSION"
 
@@ -571,14 +586,41 @@ if [ -d "$CONTAINER/lib/modules/$KERNEL_VERSION" ]; then
     ln -sfn "/usr/src/$FUENTES_DESTINO" "$CONTAINER/lib/modules/$KERNEL_VERSION/source"
 fi
 
+# Generar slack-desc para que dir2xzm registre la descripción en pkgtools
+mkdir -p "$CONTAINER/install"
+ESPACIOS=$(printf '%s' "$PRGNAM2" | tr '[:print:]' ' ')
+cat << EOF > "$CONTAINER/install/slack-desc"
+${ESPACIOS}|-----handy-ruler------------------------------------------------------|
+$PRGNAM2: $PRGNAM2 (Núcleo Linux compilado para Wifislax64)
+$PRGNAM2:
+$PRGNAM2: Kernel Linux ($KERNEL_VERSION) compilado a medida con módulos,
+$PRGNAM2: cabeceras y fuentes preparadas para compilar drivers externos
+$PRGNAM2: y herramientas wireless en Wifislax64.
+$PRGNAM2:
+$PRGNAM2: Web: https://www.kernel.org
+$PRGNAM2:
+$PRGNAM2:
+$PRGNAM2:
+EOF
+
 printf "\n%bCreando módulo comprimido .xzm ...%b\n" "$CYAN" "$RESET"
-if ! dir2xzm "$CONTAINER" "$MODULO_FINAL" -n; then
-    printf "\n%bError al crear el módulo %s%b\n" "$ROJO" "$MODULO_FINAL" "$RESET" >&2
+if ! dir2xzm "$CONTAINER" "$MODULO_ORIGEN"; then
+    printf "\n%bError al crear el módulo %s%b\n" "$ROJO" "$MODULO_ORIGEN" "$RESET" >&2
     exit 1
 fi
 
 rm -rf "$CONTAINER"
 CONTAINER=""
+
+# Renombrar módulo final (seguro en Live/AUFS) manteniendo el log interno como kernel-...
+if [ -f "$MODULO_ORIGEN" ] && [ "$MODULO_ORIGEN" != "$MODULO_FINAL" ]; then
+    if cp -f -- "$MODULO_ORIGEN" "$MODULO_FINAL" && [ -s "$MODULO_FINAL" ]; then
+        rm -f -- "$MODULO_ORIGEN"
+    else
+        printf "\n%bError al renombrar %s a %s%b\n" "$ROJO" "$MODULO_ORIGEN" "$MODULO_FINAL" "$RESET" >&2
+        exit 1
+    fi
+fi
 
 rm -f "/usr/src/$ARCHIVO_TAR"
 PROCESO_COMPLETADO="TRUE"
@@ -612,6 +654,22 @@ if [ -f "$MODULO_FINAL" ] && [ -f "$HOME/$ESCRITORIO/$VMLINUZ" ]; then
         }
     fi
 
+    # 1. Eliminar paquetes kernel-* anteriores y su vmlinuz en /boot antes de instalar el nuevo
+    for _old_pkg in /var/lib/pkgtools/packages/kernel-*; do
+        [ -e "$_old_pkg" ] || continue
+        _old_base="${_old_pkg##*/}"
+        _old_rest="${_old_base#${PRGNAM2}-}"
+        _old_sin_build="${_old_rest%-*}"
+        _old_ver="${_old_sin_build%-*}"
+
+        printf "%bEliminando paquete de kernel anterior (%s)...%b\n" "$AMARILLO" "$_old_base" "$RESET"
+        removepkg "$_old_base"
+        if [ -n "$_old_ver" ]; then
+            rm -f "/boot/vmlinuz-${_old_ver}" "/boot/System.map-${_old_ver}" "/boot/config-${_old_ver}"
+        fi
+    done
+
+    # 2. Instalar el nuevo módulo y su vmlinuz en /boot
     xzm2dir "$MODULO_FINAL" /
     cp -f "$HOME/$ESCRITORIO/$VMLINUZ" "/boot/vmlinuz-${KERNEL_VERSION}"
 
@@ -619,6 +677,7 @@ if [ -f "$MODULO_FINAL" ] && [ -f "$HOME/$ESCRITORIO/$VMLINUZ" ]; then
         cp -f /boot/grub/grub.cfg /boot/grub/grub.cfg.bak
     fi
 
+    # 3. Actualizar GRUB
     if command -v update-grub >/dev/null 2>&1; then
         update-grub
     elif command -v grub-mkconfig >/dev/null 2>&1 && [ -d /boot/grub ]; then
