@@ -1,0 +1,120 @@
+#!/bin/sh
+
+# Script by www.seguridadwireless.net
+
+SCRIPT_VERSION=20261231
+
+############################################################
+## Funciones comunes. Su nombre empieza por f_ ##
+############################################################
+f_variables() {
+. /opt/wifislax-updaters/Funciones/funciones_updater
+}
+
+############################################################
+## Funciones propias del script. Su nombre empieza por F_ ##
+############################################################
+# Definición de variables
+F_variables() {
+PRGNAM=wig-ng
+EXTENSION=tar.gz
+GESTOR=wget
+printf '\033]2;%s_updater\007' "$PRGNAM"
+WEB="https://github.com/6e726d/wig-ng"
+VERSION=$(curl -sL "${WEB}/tags" | sed -n "s|.*/releases/tag/v\?\([0-9][0-9.]*\).*|\1|p" | sort -V | tail -n 1)
+SOURCES="${PRGNAM}-${VERSION}.${EXTENSION}"
+CD="${PRGNAM}-${VERSION}"
+DOWNLOAD="${WEB}/archive/refs/tags/${VERSION}.${EXTENSION}"
+}
+
+F_dependencias(){
+DEPENDENCIAS="python3-impacket python3-setproctitle python3-pcapy-ng"
+f_dependencias
+}
+
+# Parcheamos pcapyplus -> pcapy e instalamos el paquete en $PKG
+F_compilar() {
+printf '\n%sParcheando e instalando %s en PKG ...%s\n' "$VERDE" "$PRGNAM" "$CIERRE"
+
+find . -type f -name '*.py' -exec sed -i 's/pcapyplus/pcapy/g' {} + || return 1
+
+python3 -m pip install \
+    --no-deps \
+    --no-build-isolation \
+    --no-warn-script-location \
+    --prefix=/usr \
+    --root="$PKG" \
+    . || return 1
+
+# Entrada de menú en Wifislax
+mkdir -p "$PKG/usr/share/applications/wifislax/Wpa_wps"
+cat << 'EOF' > "$PKG/usr/share/applications/wifislax/Wpa_wps/wig-ng.desktop"
+[Desktop Entry]
+Categories=Wpa wps;
+Exec=sh -c "wig-ng.py -h;bash"
+GenericName[es_ES]=Obtencion De Datos Wireless
+GenericName=Wireless Information Gathering
+Icon=wig-ng
+MimeType=
+Name[es_ES]=Wig-ng
+Name=Wig-ng
+Path=
+StartupNotify=false
+Terminal=true
+TerminalOptions=
+Type=Application
+EOF
+}
+
+# Descripcion del paquete para empaquetado txz/xzm
+F_slackdesc() {
+mkdir -p "$PKG/install"
+ESPACIOS=$(printf "%${#PRGNAM}s" "")
+cat << EOF > "$PKG/install/slack-desc"
+${ESPACIOS}|-----handy-ruler------------------------------------------------------|
+$PRGNAM: $PRGNAM (WiFi Information Gathering - Fingerprinting 802.11)
+$PRGNAM:
+$PRGNAM: WIG (WiFi Information Gathering) es una utilidad de código abierto
+$PRGNAM: para el análisis y fingerprinting de dispositivos WiFi mediante
+$PRGNAM: tramas 802.11 (WPS, WiFi-Direct, CCX, AWDL, etc.).
+$PRGNAM:
+$PRGNAM: Web: $WEB
+$PRGNAM:
+$PRGNAM:
+$PRGNAM:
+EOF
+}
+
+###################################
+## BLOQUE PRINCIPAL DE EJECUCION ##
+###################################
+# 1. Inicializamos variables globales, trap y autodetección de PRGNAM
+f_variables
+# 2. Detectamos arquitectura del sistema
+f_arquitectura
+# 3. Comprobamos conexión a Internet
+f_comprobarConexion
+# 4. Mostramos el mensaje de presentación
+f_presentacion
+# 5. Comprobamos updates del propio script
+f_comprobarUpdates "$@"
+# 6. Inicializamos las variables propias del paquete (consulta WEB/VERSION/DOWNLOAD)
+F_variables
+# 7. Comprobamos versión instalada en el sistema y pedimos confirmación
+f_versionInstalada
+# 8. Comprobamos e instalamos dependencias
+F_dependencias
+# 9. Creamos directorio temporal de trabajo
+f_directorioTemporal
+# 10. Descargamos sources
+f_download
+# 11. Descomprimimos sources
+f_descomprimir
+# 12. Entramos en el directorio descomprimido y ajustamos permisos
+f_cd
+# 13. Configuramos y compilamos
+F_compilar
+# 14. Hacemos strip sobre el paquete
+f_strip
+# 15. Creamos paquete (xzm/txz), instalamos, limpiamos y salimos
+f_tareasFinales
