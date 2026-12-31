@@ -102,6 +102,25 @@ sed -i "s|^CFLAGS *[:?]\?=|CFLAGS += $SLKCFLAGS |" src/Makefile || exit 1
 printf '\n%sCompilando ...%s\n' "$VERDE" "$CIERRE"
 make || exit 1
 install -vDm755 -t "$PKG/usr/bin" src/mdk4 || exit 1
+
+# Entrada de menú en Wifislax
+mkdir -p "$PKG/usr/share/applications/wifislax/Wireless/"
+cat << 'EOF' > "$PKG/usr/share/applications/wifislax/Wireless/mdk4.desktop"
+[Desktop Entry]
+Categories=Wireless
+Exec=sh -c "mdk4 --fullhelp;bash"
+GenericName[es_ES]=Herramienta de pruebas de estrés inalámbrico
+GenericName=WLAN penetration tool
+Icon=mdk4
+MimeType=
+Name[es_ES]=Mdk4
+Name=Mdk4
+Path=
+StartupNotify=false
+Terminal=true
+TerminalOptions=
+Type=Application
+EOF
 }
 
 # Descripcion del paquete para empaquetado txz
@@ -110,11 +129,11 @@ mkdir -p "$PKG/install"
 ESPACIOS=$(printf "%${#PRGNAM}s" "")
 cat << EOF > "$PKG/install/slack-desc"
 ${ESPACIOS}|-----handy-ruler------------------------------------------------------|
-$PRGNAM: $PRGNAM (Herramienta de pruebas de estrés y auditoría IEEE 802.11)
+$PRGNAM: $PRGNAM (Herramienta de explotación de fallos IEEE 802.11)
 $PRGNAM:
-$PRGNAM: MDK4 es una herramienta de pruebas de concepto diseñada para explotar
-$PRGNAM: debilidades comunes en protocolos IEEE 802.11, permitiendo realizar
-$PRGNAM: pruebas de denegación de servicio, desautenticación y fuzzing WiFi.
+$PRGNAM: MDK4 es una herramienta de prueba de concepto para explotar fallos
+$PRGNAM: comunes en el protocolo IEEE 802.11 (deautenticación, saturación de
+$PRGNAM: balizas, fuerza bruta de SSID y pruebas de estrés WiFi/802.11).
 $PRGNAM:
 $PRGNAM: Web: $WEB
 $PRGNAM:

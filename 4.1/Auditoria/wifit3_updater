@@ -2,7 +2,7 @@
 
 # Script by www.seguridadwireless.net
 
-SCRIPT_VERSION=20261230
+SCRIPT_VERSION=20261231
 
 ############################################################
 ## Funciones comunes. Su nombre empieza por f_ ##
@@ -59,6 +59,25 @@ sed 's|sbin|bin|g' -i setup.cfg
 printf '\n%sCompilando ...%s\n' "$VERDE" "$CIERRE"
 python -m build --wheel --no-isolation
 python -m installer --destdir=$PKG dist/*.whl
+
+# Entrada de menú en Wifislax
+mkdir -p "$PKG/usr/share/applications/wifislax/Wireless/"
+cat << 'EOF' > "$PKG/usr/share/applications/wifislax/Wireless/wifit3.desktop"
+[Desktop Entry]
+Categories=Wireless;
+Exec=sh -c 'wifit3 --help;bash'
+Icon=Wifit3
+MimeType=
+Name[es_ES]=Wifit3
+Name=Wifit3
+Path=
+StartupNotify=false
+Terminal=true
+TerminalOptions=
+Type=Application
+X-KDE-SubstituteUID=false
+X-KDE-Username=
+EOF
 }
 
 # Descripcion del paquete para empaquetado txz
