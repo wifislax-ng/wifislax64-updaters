@@ -2,7 +2,7 @@
 
 # Script by www.seguridadwireless.net
 
-SCRIPT_VERSION=20261230
+SCRIPT_VERSION=20261231
 
 ############################################################
 ## Funciones comunes. Su nombre empieza por f_ ##
@@ -38,6 +38,25 @@ F_compilar(){
 printf '%sCompilando ...%s\n' "$VERDE" "$CIERRE"
 make -C src CC="gcc $SLKCFLAGS -fcommon" || exit 1
 make -C src install DESTDIR="${PKG}" prefix=/usr || exit 1
+
+# Entrada de menú en Wifislax
+mkdir -p "$PKG/usr/share/applications/wifislax/Wpa_wps/"
+cat << 'EOF' > "$PKG/usr/share/applications/wifislax/Wpa_wps/bully.desktop"
+[Desktop Entry]
+Categories=Wpa wps;
+Exec=sh -c "bully;bash"
+GenericName[es_ES]=Ataque a protocolo wps
+GenericName=Atttack wps protocol
+Icon=bully
+MimeType=
+Name[es_ES]=Bully
+Name=Bully
+Path=
+StartupNotify=false
+Terminal=true
+TerminalOptions=
+Type=Application
+EOF
 }
 
 # Descripcion del paquete para empaquetado txz

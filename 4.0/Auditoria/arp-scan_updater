@@ -2,7 +2,7 @@
 
 # Script by www.seguridadwireless.net
 
-SCRIPT_VERSION=20261230
+SCRIPT_VERSION=20261231
 
 ############################################################
 ## Funciones comunes. Su nombre empieza por f_ ##
@@ -152,6 +152,22 @@ if [ -x "$PKG/usr/bin/get-oui" ]; then
     fi
 fi
 rm -rf "$OUI_DIR"
+
+# Entrada de menú en Wifislax
+mkdir -p "$PKG/usr/share/applications/wifislax/Redes/"
+cat << 'EOF' > "$PKG/usr/share/applications/wifislax/Redes/arp-scan.desktop"
+[Desktop Entry]
+Categories=Redes;
+Exec=sh -c "arp-scan -h;bash"
+Icon=arp-scan
+MimeType=
+Name=Arp-scan
+Path=
+Terminal=true
+StartupNotify=false
+TerminalOptions=
+Type=Application
+EOF
 }
 
 # Descripcion del paquete para empaquetado txz

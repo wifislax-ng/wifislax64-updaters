@@ -2,7 +2,7 @@
 
 # Script by www.seguridadwireless.net
 
-SCRIPT_VERSION=20261230
+SCRIPT_VERSION=20261231
 
 ############################################################
 ## Funciones comunes. Su nombre empieza por f_ ##
@@ -51,6 +51,40 @@ make all
 make DESTDIR="$PKG" BINDIR=/usr/bin install
 install -Dm 644 dict "${PKG}/usr/share/cowpatty/dict"
 
+# Entrada de menú en Wifislax
+mkdir -p "$PKG/usr/share/applications/wifislax/Wpa/"
+cat << 'EOF' > "$PKG/usr/share/applications/wifislax/Wpa/cowpatty.desktop"
+[Desktop Entry]
+Categories=Wpa
+Exec=sh -c "cowpatty -h;bash"
+GenericName=Rainbow Table Wpa Attack
+GenericName[es_ES]=Ataque A Wpa Con Rainbow Tables
+Icon=cowpatty
+Name=Cowpatty
+Name[es_ES]=Cowpatty
+Path=
+StartupNotify=false
+Terminal=true
+TerminalOptions=
+Type=Application
+EOF
+
+cat << 'EOF' > "$PKG/usr/share/applications/wifislax/Wpa/grnpmk.desktop"
+[Desktop Entry]
+Categories=Wpa
+Exec=sh -c "genpmk -h;bash"
+GenericName=Rainbow Tables Generator
+GenericName[es_ES]=Generador De Rainbow Tables
+Icon=genpmk
+MimeType=
+Name=Genpmk
+Name[es_ES]=Genpmk
+Path=
+StartupNotify=false
+Terminal=true
+TerminalOptions=
+Type=Application
+EOF
 }
 
 # Descripcion del paquete para empaquetado txz

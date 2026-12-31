@@ -2,7 +2,7 @@
 
 # Script by www.seguridadwireless.net
 
-SCRIPT_VERSION=20261230
+SCRIPT_VERSION=20261231
 
 ############################################################
 ## Funciones comunes. Su nombre empieza por f_ ##
@@ -56,6 +56,22 @@ rm -rf "$GO_TMP"
 printf '\n%sInstalando ...%s\n' "$VERDE" "$CIERRE"
 sleep 1
 install -Dm 755 bettercap "$PKG/usr/bin/bettercap" || exit 1
+
+# Entrada de menú en Wifislax
+mkdir -p "$PKG/usr/share/applications/wifislax/Redes"
+cat << 'EOF' > "$PKG/usr/share/applications/wifislax/Redes/bettercap.desktop"
+[Desktop Entry]
+Categories=Redes;
+Exec=sh -c "bettercap --help;bash"
+Icon=bettercap
+MimeType=
+Name=Bettercap
+Path=
+Terminal=true
+StartupNotify=false
+TerminalOptions=
+Type=Application
+EOF
 }
 
 # Descripcion del paquete para empaquetado txz
