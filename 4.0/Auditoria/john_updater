@@ -1,0 +1,209 @@
+#!/bin/sh
+
+# Script by www.seguridadwireless.net
+
+SCRIPT_VERSION=20261231
+
+############################################################
+## Funciones comunes. Su nombre empieza por f_             ##
+############################################################
+f_variables() {
+. /opt/wifislax-updaters/Funciones/funciones_updater
+}
+
+############################################################
+## Funciones propias del script. Su nombre empieza por F_ ##
+############################################################
+# Definición de variables
+F_variables() {
+PRGNAM=john
+EXTENSION=tar.gz
+GESTOR=wget
+printf '\033]2;%s_updater\007' "$PRGNAM"
+WEB="https://github.com/openwall/$PRGNAM"
+VERSION=$(curl -sL "${WEB}/tags" | sed -n "s|.*/releases/tag/\([0-9][0-9.]*-[Jj]umbo-[0-9]*\).*|\1|p" | sort -V | tail -n 1 | tr '[:upper:]-' '[:lower:]_')
+SOURCES="${PRGNAM}-$(printf '%s' "$VERSION" | sed 's/_jumbo_/-Jumbo-/').${EXTENSION}"
+CD="${PRGNAM}-$(printf '%s' "$VERSION" | sed 's/_jumbo_/-Jumbo-/')"
+DOWNLOAD="${WEB}/archive/refs/tags/$(printf '%s' "$VERSION" | sed 's/_jumbo_/-Jumbo-/').${EXTENSION}"
+}
+
+F_dependencias(){
+DEPENDENCIAS="openmpi libpcap"
+f_dependencias
+}
+
+# Configuramos, compilamos e instalamos en $PKG
+F_compilar() {
+printf '\n%sAplicando parches oficiales y compilando %s en PKG ...%s\n' "$VERDE" "$PRGNAM" "$CIERRE"
+
+# Parches oficiales de Arch Linux (GCC 11+, OpenCL topology y pdf2john)
+curl -fsSL "https://github.com/openwall/john/commit/66cf12d17e9fa453b34bcd9d0b8dc4f1954e8cff.patch?full_index=1" | patch -Np1 || exit 1
+curl -fsSL "https://github.com/openwall/john/commit/8152ac071bce1ebc98fac6bed962e90e9b92d8cf.patch?full_index=1" | patch -Np1 || exit 1
+curl -fsSL "https://raw.githubusercontent.com/hlein/gentoo/bfdb9a0c7b1a88f607a7f33137ff60f2bf8002c0/app-crypt/johntheripper-jumbo/files/johntheripper-jumbo-1.9.0-opencl-fix.patch" | patch -Np1 || exit 1
+
+cd src || exit 1
+sed "s|\$prefix/bin|/usr/lib${LIBDIRSUFFIX}/john|" -i configure.ac
+autoreconf -fiv || exit 1
+
+JOHN_CFG_FULL_NAME="-DCFG_FULL_NAME='\"/etc/john/john.conf\"'"
+JOHN_SYSTEMWIDE_FLAGS="-DJOHN_SYSTEMWIDE_EXEC='\"/usr/lib${LIBDIRSUFFIX}/john\"' -DJOHN_SYSTEMWIDE_HOME='\"/usr/share/john\"'"
+JOHN_FLAGS="-DJOHN_SYSTEMWIDE=1 ${JOHN_SYSTEMWIDE_FLAGS} -DCPU_FALLBACK ${JOHN_CFG_FULL_NAME}"
+CFLAGS="${SLKCFLAGS} ${JOHN_FLAGS} -fcommon"
+CONFIGURE_FLAGS="--prefix=/usr --with-systemwide --disable-native-tests --enable-openmp --enable-mpi --enable-opencl --enable-pkg-config --enable-pcap"
+
+if [ "${ARCH}" = "x86_64" ]; then
+  ./configure ${CONFIGURE_FLAGS} CFLAGS="$(printf '%s' "$CFLAGS" | sed 's/-DCPU_FALLBACK//')" || exit 1
+  make clean && make || exit 1
+  mv ../run/john ../run/john-non-avx || exit 1
+
+  ./configure ${CONFIGURE_FLAGS} CFLAGS="${CFLAGS} -mavx" || exit 1
+  make clean && make || exit 1
+  mv ../run/john ../run/john-non-xop || exit 1
+
+  ./configure ${CONFIGURE_FLAGS} CFLAGS="${CFLAGS} -mxop" || exit 1
+  make clean && make || exit 1
+elif [ "${ARCH}" = "i586" ]; then
+  ./configure ${CONFIGURE_FLAGS} CFLAGS="${CFLAGS}" || exit 1
+  make clean && make || exit 1
+  mv ../run/john ../run/john-non-mmx || exit 1
+
+  ./configure ${CONFIGURE_FLAGS} CFLAGS="${CFLAGS} -mmmx" || exit 1
+  make clean && make || exit 1
+  mv ../run/john ../run/john-non-sse || exit 1
+
+  ./configure ${CONFIGURE_FLAGS} CFLAGS="${CFLAGS} -msse2" || exit 1
+  make clean && make || exit 1
+  mv ../run/john ../run/john-non-avx || exit 1
+
+  ./configure ${CONFIGURE_FLAGS} CFLAGS="${CFLAGS} -mavx" || exit 1
+  make clean && make || exit 1
+  mv ../run/john ../run/john-non-xop || exit 1
+
+  ./configure ${CONFIGURE_FLAGS} CFLAGS="${CFLAGS} -mxop" || exit 1
+  make clean && make || exit 1
+else
+  ./configure ${CONFIGURE_FLAGS} CFLAGS="${CFLAGS}" || exit 1
+  make clean && make || exit 1
+fi
+
+cd ..
+
+# Config
+install -Dm 644 run/john.conf -t "$PKG/etc/john" || exit 1
+install -Dm 644 run/*.conf -t "$PKG/usr/share/john" || exit 1
+
+# OpenCL
+install -Dm 644 run/kernels/* -t "$PKG/usr/share/john/kernels" || exit 1
+
+# Scripts
+install -d "$PKG/usr/bin" "$PKG/usr/lib${LIBDIRSUFFIX}/john" || exit 1
+for f in run/*.py run/*.pl run/*.rb run/*.lua run/*.js run/mailer run/benchmark-unify; do
+  [ -f "$f" ] && install -Dm 755 "$f" -t "$PKG/usr/lib${LIBDIRSUFFIX}/john"
+done
+for ext in lua pl rb py; do
+  for script in run/*."${ext}"; do
+    [ -e "$script" ] && ln -sf "/usr/lib${LIBDIRSUFFIX}/john/${script##*/}" "$PKG/usr/bin/$(basename "$script" ".${ext}")"
+  done
+done
+if [ -d run/lib ]; then
+  install -Dm 755 run/lib/* -t "$PKG/usr/lib${LIBDIRSUFFIX}/john/lib"
+fi
+
+# Binarios
+install -Dm 755 run/john -t "$PKG/usr/bin" || exit 1
+for f in run/john-non-*; do
+  [ -f "$f" ] && install -Dm 755 "$f" -t "$PKG/usr/lib${LIBDIRSUFFIX}/john"
+done
+john_bins="bitlocker2john calc_stat cprepair dmg2john eapmd5tojohn genmkvpwd hccap2john \
+           keepass2john mkvcalcproba putty2john racf2john raw2dyna SIPdump uaf2john \
+           vncpcap2john wpapcap2john"
+for bin in $john_bins; do
+  if [ -f "run/${bin}" ]; then
+    install -Dm 755 "run/${bin}" -t "$PKG/usr/lib${LIBDIRSUFFIX}/john"
+    ln -sf "/usr/lib${LIBDIRSUFFIX}/john/${bin}" "$PKG/usr/bin/${bin}"
+  fi
+done
+
+# Symlink john
+for link in $(find run -maxdepth 1 -type l); do
+  ln -s john "$PKG/usr/bin/${link##*/}"
+  ln -s /usr/bin/john "$PKG/usr/lib${LIBDIRSUFFIX}/john/${link##*/}"
+done
+
+# Data
+for f in run/*.chr run/*.lst run/dictionary* run/stats; do
+  [ -f "$f" ] && install -Dm 644 "$f" -t "$PKG/usr/share/john"
+done
+install -Dm 644 run/rules/* -t "$PKG/usr/share/john/rules" || exit 1
+
+# Entrada de menú en Wifislax
+mkdir -p "$PKG/usr/share/applications/wifislax/Diccionarios"
+cat << 'EOF' > "$PKG/usr/share/applications/wifislax/Diccionarios/john.desktop"
+[Desktop Entry]
+Categories=Diccionarios;
+Exec=sh -c "john -h;bash"
+GenericName=Wordlist Generator
+GenericName[es_ES]=Generador De Diccionarios
+Icon=john
+MimeType=
+Name=John The Ripper
+Path=/root/Diccionarios-WPA
+StartupNotify=false
+Terminal=true
+TerminalOptions=
+Type=Application
+EOF
+}
+
+# Descripcion del paquete para empaquetado txz/xzm
+F_slackdesc() {
+mkdir -p "$PKG/install"
+ESPACIOS=$(printf "%${#PRGNAM}s" "")
+cat << EOF > "$PKG/install/slack-desc"
+${ESPACIOS}|-----handy-ruler------------------------------------------------------|
+$PRGNAM: $PRGNAM (John the Ripper password cracker - Jumbo)
+$PRGNAM:
+$PRGNAM: John the Ripper es una herramienta rápida de auditoría y recuperación
+$PRGNAM: de contraseñas, diseñada para detectar claves débiles en sistemas
+$PRGNAM: Unix/Linux y decenas de formatos de hash y cifrado adicionales.
+$PRGNAM:
+$PRGNAM: Web: $WEB
+$PRGNAM:
+$PRGNAM:
+$PRGNAM:
+EOF
+}
+
+###################################
+## BLOQUE PRINCIPAL DE EJECUCION ##
+###################################
+# 1. Inicializamos variables globales, trap y autodetección de PRGNAM
+f_variables
+# 2. Detectamos arquitectura del sistema
+f_arquitectura
+# 3. Comprobamos conexión a Internet
+f_comprobarConexion
+# 4. Mostramos el mensaje de presentación
+f_presentacion
+# 5. Comprobamos updates del propio script
+f_comprobarUpdates "$@"
+# 6. Inicializamos las variables propias del paquete (consulta WEB/VERSION/DOWNLOAD)
+F_variables
+# 7. Comprobamos versión instalada en el sistema y pedimos confirmación
+f_versionInstalada
+# 8. Comprobamos e instalamos dependencias
+F_dependencias
+# 9. Creamos directorio temporal de trabajo
+f_directorioTemporal
+# 10. Descargamos sources
+f_download
+# 11. Descomprimimos sources
+f_descomprimir
+# 12. Entramos en el directorio descomprimido y ajustamos permisos
+f_cd
+# 13. Configuramos y compilamos
+F_compilar
+# 14. Hacemos strip sobre el paquete
+f_strip
+# 15. Creamos paquete (xzm/txz), instalamos, limpiamos y salimos
+f_tareasFinales

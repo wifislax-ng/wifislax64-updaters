@@ -1,0 +1,123 @@
+#!/bin/sh
+
+# Script by www.seguridadwireless.net
+
+SCRIPT_VERSION=20261231
+
+############################################################
+## Funciones comunes. Su nombre empieza por f_ ##
+############################################################
+f_variables() {
+. /opt/wifislax-updaters/Funciones/funciones_updater
+}
+
+############################################################
+## Funciones propias del script. Su nombre empieza por F_ ##
+############################################################
+# Definición de variables
+F_variables() {
+PRGNAM=raw-packet
+EXTENSION=tar.gz
+GESTOR=wget
+printf '\033]2;%s_updater\007' "$PRGNAM"
+WEB="https://github.com/raw-packet/raw-packet"
+TAG=$(curl -sL "${WEB}/tags" | sed -n 's|.*/releases/tag/\(v\?[0-9][0-9.]*\).*|\1|p' | sort -V | tail -n 1)
+VERSION="${TAG#v}"
+SOURCES="${PRGNAM}-${VERSION}.${EXTENSION}"
+CD="${PRGNAM}-${VERSION}"
+DOWNLOAD="${WEB}/archive/refs/tags/${TAG}.${EXTENSION}"
+}
+
+F_dependencias(){
+DEPENDENCIAS="wireshark wireless_tools python3-netifaces python3-paramiko python3-scapy python3-xmltodict"
+f_dependencias
+}
+
+# Instalamos el paquete en $PKG
+F_compilar() {
+printf '\n%sInstalando %s en PKG ...%s\n' "$VERDE" "$PRGNAM" "$CIERRE"
+
+python3 -m pip install \
+    --no-deps \
+    --no-build-isolation \
+    --no-warn-script-location \
+    --prefix=/usr \
+    --root="$PKG" \
+    . || exit 1
+
+# Entrada de menú en Wifislax
+mkdir -p "$PKG/usr/share/applications/wifislax/Wpa"
+cat << 'EOF' > "$PKG/usr/share/applications/wifislax/Wpa/wat.desktop"
+[Desktop Entry]
+Categories=Wpa
+Exec=sh -c "wat -h;bash"
+GenericName[es_ES]=Obtencion de PKMIDS
+GenericName=Obtencion de PKMIDS
+Icon=wat
+MimeType=
+Name[es_ES]=Wat
+Name=Wat
+Path=
+StartupNotify=false
+Terminal=true
+TerminalOptions=
+Type=Application
+X-DBUS-ServiceName=
+X-DBUS-StartupType=
+X-KDE-SubstituteUID=false
+X-KDE-Username=
+EOF
+}
+
+# Descripcion del paquete para empaquetado txz/xzm
+F_slackdesc() {
+mkdir -p "$PKG/install"
+ESPACIOS=$(printf "%${#PRGNAM}s" "")
+cat << EOF > "$PKG/install/slack-desc"
+${ESPACIOS}|-----handy-ruler------------------------------------------------------|
+$PRGNAM: $PRGNAM (Implementación de protocolos de red sobre raw sockets)
+$PRGNAM:
+$PRGNAM: Raw-packet implementa protocolos como Ethernet, ARP, IPv4, UDP, TCP,
+$PRGNAM: DHCPv4, ICMPv4, IPv6, DHCPv6, ICMPv6, DNS y mDNS sobre raw sockets
+$PRGNAM: para auditorías de red y ataques MiTM de alto rendimiento.
+$PRGNAM:
+$PRGNAM: Web: $WEB
+$PRGNAM:
+$PRGNAM:
+$PRGNAM:
+EOF
+}
+
+###################################
+## BLOQUE PRINCIPAL DE EJECUCION ##
+###################################
+# 1. Inicializamos variables globales, trap y autodetección de PRGNAM
+f_variables
+# 2. Detectamos arquitectura del sistema
+f_arquitectura
+# 3. Comprobamos conexión a Internet
+f_comprobarConexion
+# 4. Mostramos el mensaje de presentación
+f_presentacion
+# 5. Comprobamos updates del propio script
+f_comprobarUpdates "$@"
+# 6. Inicializamos las variables propias del paquete (consulta WEB/VERSION/DOWNLOAD)
+F_variables
+# 7. Comprobamos versión instalada en el sistema y pedimos confirmación
+f_versionInstalada
+# 8. Comprobamos e instalamos dependencias
+F_dependencias
+# 9. Creamos directorio temporal de trabajo
+f_directorioTemporal
+# 10. Descargamos sources
+f_download
+# 11. Descomprimimos sources
+f_descomprimir
+# 12. Entramos en el directorio descomprimido y ajustamos permisos
+f_cd
+# 13. Configuramos y compilamos
+F_compilar
+# 14. Hacemos strip sobre el paquete
+f_strip
+# 15. Creamos paquete (xzm/txz), instalamos, limpiamos y salimos
+f_tareasFinales

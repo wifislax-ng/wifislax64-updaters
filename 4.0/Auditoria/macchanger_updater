@@ -1,0 +1,273 @@
+#!/bin/sh
+
+# Script by www.seguridadwireless.net
+
+SCRIPT_VERSION=20261231
+
+############################################################
+## Funciones comunes. Su nombre empieza por f_             ##
+############################################################
+f_variables() {
+. /opt/wifislax-updaters/Funciones/funciones_updater
+}
+
+############################################################
+## Funciones propias del script. Su nombre empieza por F_ ##
+############################################################
+# Definición de variables
+F_variables() {
+PRGNAM=macchanger
+EXTENSION=tar.gz
+GESTOR=wget
+printf '\033]2;%s_updater\007' "$PRGNAM"
+WEB="https://github.com/alobbs/macchanger"
+VERSION=$(curl -fsSLI -o /dev/null -w '%{url_effective}' "$WEB/releases/latest" | sed -E 's|.*/tag/v?([0-9.]+).*|\1|')
+SOURCES="${PRGNAM}-${VERSION}.${EXTENSION}"
+CD="${PRGNAM}-${VERSION}"
+DOWNLOAD="${WEB}/archive/refs/tags/${VERSION}.${EXTENSION}"
+}
+
+# Configuramos, compilamos e instalamos en $PKG
+F_compilar() {
+printf '\n%sConfigurando y compilando %s en PKG ...%s\n' "$VERDE" "$PRGNAM" "$CIERRE"
+
+sed -i 's|/dev/hwrng|/dev/random|' src/main.c || exit 1
+
+./autogen.sh || exit 1
+CFLAGS="$SLKCFLAGS" \
+./configure \
+  --prefix=/usr \
+  --libdir=/usr/lib${LIBDIRSUFFIX} \
+  --mandir=/usr/man \
+  --infodir=/usr/info \
+  --build=$ARCH-slackware-linux \
+  || exit 1
+
+make || exit 1
+make install DESTDIR="$PKG" || exit 1
+
+# Script GUI en Python
+mkdir -p "$PKG/usr/bin"
+base64 -d << 'EOF' > "$PKG/usr/bin/macchangergui.py" || exit 1
+IyEvdXNyL2Jpbi9lbnYgcHl0aG9uMwppbXBvcnQgZ2kKaW1wb3J0IHN1YnByb2Nlc3MKaW1wb3J0
+IG9zCgpnaS5yZXF1aXJlX3ZlcnNpb24oIkd0ayIsICIzLjAiKQpmcm9tIGdpLnJlcG9zaXRvcnkg
+aW1wb3J0IEd0awoKY2xhc3MgTWFjQ2hhbmdlcldpbmRvdyhHdGsuV2luZG93KToKICAgIGRlZiBf
+X2luaXRfXyhzZWxmKToKICAgICAgICBzdXBlcigpLl9faW5pdF9fKHRpdGxlPSJHZXN0b3IgTUFD
+IC0gV2lmaXNsYXgiKQogICAgICAgIHNlbGYuc2V0X2JvcmRlcl93aWR0aCgxNSkKICAgICAgICBz
+ZWxmLnNldF9kZWZhdWx0X3NpemUoNDIwLCAyOTApCiAgICAgICAgc2VsZi5zZXRfcG9zaXRpb24o
+R3RrLldpbmRvd1Bvc2l0aW9uLkNFTlRFUikKICAgICAgICAjIEljb25vIGRlIGxhIHZlbnRhbmEg
+cHJpbmNpcGFsCiAgICAgICAgc2VsZi5zZXRfaWNvbl9uYW1lKCJuZXR3b3JrLXdpcmVkIikKCiAg
+ICAgICAgdmJveCA9IEd0ay5Cb3gob3JpZW50YXRpb249R3RrLk9yaWVudGF0aW9uLlZFUlRJQ0FM
+LCBzcGFjaW5nPTEyKQogICAgICAgIHNlbGYuYWRkKHZib3gpCgogICAgICAgICMgQ2FiZWNlcmEg
+ZGVsIHNlbGVjdG9yICsgYm90w7NuIGRlIHJlZnJlc2NhciBjb24gaWNvbm8KICAgICAgICBoYm94
+X3RvcCA9IEd0ay5Cb3goc3BhY2luZz02KQogICAgICAgIHZib3gucGFja19zdGFydChoYm94X3Rv
+cCwgRmFsc2UsIEZhbHNlLCAwKQoKICAgICAgICBsYmxfaWZhY2UgPSBHdGsuTGFiZWwobGFiZWw9
+IkludGVyZmF6IGRlIHJlZCBkZXRlY3RhZGE6IikKICAgICAgICBsYmxfaWZhY2Uuc2V0X3hhbGln
+bigwKQogICAgICAgIGhib3hfdG9wLnBhY2tfc3RhcnQobGJsX2lmYWNlLCBUcnVlLCBUcnVlLCAw
+KQoKICAgICAgICBidG5fcmVmcmVzaCA9IHNlbGYuY3JlYXJfYm90b25fY29uX2ljb25vKCJSZWZy
+ZXNjYXIiLCAidmlldy1yZWZyZXNoLXN5bWJvbGljIikKICAgICAgICBidG5fcmVmcmVzaC5zZXRf
+dG9vbHRpcF90ZXh0KCJWb2x2ZXIgYSBlc2NhbmVhciB0YXJqZXRhcyBkZSByZWQiKQogICAgICAg
+IGJ0bl9yZWZyZXNoLmNvbm5lY3QoImNsaWNrZWQiLCBzZWxmLm9uX3JlZnJlc2Nhcl9pbnRlcmZh
+Y2VzKQogICAgICAgIGhib3hfdG9wLnBhY2tfc3RhcnQoYnRuX3JlZnJlc2gsIEZhbHNlLCBGYWxz
+ZSwgMCkKCiAgICAgICAgIyBTZWxlY3RvciBkZXNwbGVnYWJsZSBjb24gaWNvbm8gZGUgdGFyamV0
+YSBkZSByZWQgYWwgbGFkbwogICAgICAgIGhib3hfY29tYm8gPSBHdGsuQm94KHNwYWNpbmc9OCkK
+ICAgICAgICB2Ym94LnBhY2tfc3RhcnQoaGJveF9jb21ibywgRmFsc2UsIEZhbHNlLCAwKQoKICAg
+ICAgICBzZWxmLmltZ19pZmFjZSA9IEd0ay5JbWFnZS5uZXdfZnJvbV9pY29uX25hbWUoIm5ldHdv
+cmstd2lyZWQtc3ltYm9saWMiLCBHdGsuSWNvblNpemUuRE5EKQogICAgICAgIGhib3hfY29tYm8u
+cGFja19zdGFydChzZWxmLmltZ19pZmFjZSwgRmFsc2UsIEZhbHNlLCAwKQoKICAgICAgICBzZWxm
+LmNvbWJvX2lmYWNlID0gR3RrLkNvbWJvQm94VGV4dCgpCiAgICAgICAgc2VsZi5jb21ib19pZmFj
+ZS5jb25uZWN0KCJjaGFuZ2VkIiwgc2VsZi5vbl9pbnRlcmZhel9jYW1iaWFkYSkKICAgICAgICBo
+Ym94X2NvbWJvLnBhY2tfc3RhcnQoc2VsZi5jb21ib19pZmFjZSwgVHJ1ZSwgVHJ1ZSwgMCkKCiAg
+ICAgICAgIyBFdGlxdWV0YSBxdWUgbXVlc3RyYSBsYSBNQUMgYWN0dWFsCiAgICAgICAgc2VsZi5s
+YmxfbWFjX2FjdHVhbCA9IEd0ay5MYWJlbChsYWJlbD0iTUFDIGFjdHVhbDogLS0tIikKICAgICAg
+ICBzZWxmLmxibF9tYWNfYWN0dWFsLnNldF94YWxpZ24oMCkKICAgICAgICB2Ym94LnBhY2tfc3Rh
+cnQoc2VsZi5sYmxfbWFjX2FjdHVhbCwgRmFsc2UsIEZhbHNlLCAwKQoKICAgICAgICAjIENhbXBv
+IG9wY2lvbmFsIHBhcmEgTUFDIG1hbnVhbCBjb24gaWNvbm8gaW50ZXJubwogICAgICAgIHNlbGYu
+ZW50cnlfbWFjID0gR3RrLkVudHJ5KCkKICAgICAgICBzZWxmLmVudHJ5X21hYy5zZXRfcGxhY2Vo
+b2xkZXJfdGV4dCgiTUFDIG1hbnVhbCAoZWouIDAwOjExOjIyOjMzOjQ0OjU1KSIpCiAgICAgICAg
+c2VsZi5lbnRyeV9tYWMuc2V0X2ljb25fZnJvbV9pY29uX25hbWUoR3RrLkVudHJ5SWNvblBvc2l0
+aW9uLlBSSU1BUlksICJkb2N1bWVudC1lZGl0LXN5bWJvbGljIikKICAgICAgICB2Ym94LnBhY2tf
+c3RhcnQoc2VsZi5lbnRyeV9tYWMsIEZhbHNlLCBGYWxzZSwgMCkKCiAgICAgICAgIyBCb3RvbmVz
+IGRlIGFjY2nDs24gY29uIGljb25vcwogICAgICAgIGhib3hfYnRucyA9IEd0ay5Cb3goc3BhY2lu
+Zz02KQogICAgICAgIHZib3gucGFja19zdGFydChoYm94X2J0bnMsIEZhbHNlLCBGYWxzZSwgNSkK
+CiAgICAgICAgYnRuX3JhbmRvbSA9IHNlbGYuY3JlYXJfYm90b25fY29uX2ljb25vKCJBbGVhdG9y
+aWEiLCAibWVkaWEtcGxheWxpc3Qtc2h1ZmZsZS1zeW1ib2xpYyIpCiAgICAgICAgYnRuX3JhbmRv
+bS5zZXRfdG9vbHRpcF90ZXh0KCJBc2lnbmFyIE1BQyB0b3RhbG1lbnRlIGFsZWF0b3JpYSAoLXIp
+IikKICAgICAgICBidG5fcmFuZG9tLmNvbm5lY3QoImNsaWNrZWQiLCBzZWxmLm9uX2NhbWJpYXJf
+bWFjLCAiLXIiKQogICAgICAgIGhib3hfYnRucy5wYWNrX3N0YXJ0KGJ0bl9yYW5kb20sIFRydWUs
+IFRydWUsIDApCgogICAgICAgIGJ0bl92ZW5kb3IgPSBzZWxmLmNyZWFyX2JvdG9uX2Nvbl9pY29u
+bygiRmFicmljYW50ZSIsICJjb21wdXRlci1zeW1ib2xpYyIpCiAgICAgICAgYnRuX3ZlbmRvci5z
+ZXRfdG9vbHRpcF90ZXh0KCJBc2lnbmFyIE1BQyBkZSB1biBmYWJyaWNhbnRlIGNvbm9jaWRvICgt
+YSkiKQogICAgICAgIGJ0bl92ZW5kb3IuY29ubmVjdCgiY2xpY2tlZCIsIHNlbGYub25fY2FtYmlh
+cl9tYWMsICItYSIpCiAgICAgICAgaGJveF9idG5zLnBhY2tfc3RhcnQoYnRuX3ZlbmRvciwgVHJ1
+ZSwgVHJ1ZSwgMCkKCiAgICAgICAgYnRuX21hbnVhbCA9IHNlbGYuY3JlYXJfYm90b25fY29uX2lj
+b25vKCJNYW51YWwiLCAib2JqZWN0LXNlbGVjdC1zeW1ib2xpYyIpCiAgICAgICAgYnRuX21hbnVh
+bC5zZXRfdG9vbHRpcF90ZXh0KCJBcGxpY2FyIGxhIE1BQyBlc2NyaXRhIGFycmliYSAoLW0pIikK
+ICAgICAgICBidG5fbWFudWFsLmNvbm5lY3QoImNsaWNrZWQiLCBzZWxmLm9uX2NhbWJpYXJfbWFj
+LCAiLW0iKQogICAgICAgIGhib3hfYnRucy5wYWNrX3N0YXJ0KGJ0bl9tYW51YWwsIFRydWUsIFRy
+dWUsIDApCgogICAgICAgICMgQm90w7NuIGRlIHJlc3RhdXJhcgogICAgICAgIGJ0bl9yZXN0b3Jl
+ID0gc2VsZi5jcmVhcl9ib3Rvbl9jb25faWNvbm8oIlJlc3RhdXJhciBNQUMgT3JpZ2luYWwiLCAi
+ZWRpdC11bmRvLXN5bWJvbGljIikKICAgICAgICBidG5fcmVzdG9yZS5zZXRfdG9vbHRpcF90ZXh0
+KCJWb2x2ZXIgYSBsYSBNQUMgZGUgZsOhYnJpY2EgKC1wKSIpCiAgICAgICAgYnRuX3Jlc3RvcmUu
+Y29ubmVjdCgiY2xpY2tlZCIsIHNlbGYub25fY2FtYmlhcl9tYWMsICItcCIpCiAgICAgICAgdmJv
+eC5wYWNrX3N0YXJ0KGJ0bl9yZXN0b3JlLCBGYWxzZSwgRmFsc2UsIDApCgogICAgICAgICMgQmFy
+cmEgaW5mZXJpb3IgZGUgZXN0YWRvIGNvbiBpY29ubyBkaW7DoW1pY28KICAgICAgICBoYm94X2Vz
+dGFkbyA9IEd0ay5Cb3goc3BhY2luZz02KQogICAgICAgIHZib3gucGFja19zdGFydChoYm94X2Vz
+dGFkbywgRmFsc2UsIEZhbHNlLCA1KQoKICAgICAgICBzZWxmLmltZ19lc3RhZG8gPSBHdGsuSW1h
+Z2UubmV3X2Zyb21faWNvbl9uYW1lKCJkaWFsb2ctaW5mb3JtYXRpb24tc3ltYm9saWMiLCBHdGsu
+SWNvblNpemUuTUVOVSkKICAgICAgICBoYm94X2VzdGFkby5wYWNrX3N0YXJ0KHNlbGYuaW1nX2Vz
+dGFkbywgRmFsc2UsIEZhbHNlLCAwKQoKICAgICAgICBzZWxmLmxibF9lc3RhZG8gPSBHdGsuTGFi
+ZWwobGFiZWw9Ikxpc3RvLiIpCiAgICAgICAgc2VsZi5sYmxfZXN0YWRvLnNldF94YWxpZ24oMCkK
+ICAgICAgICBoYm94X2VzdGFkby5wYWNrX3N0YXJ0KHNlbGYubGJsX2VzdGFkbywgVHJ1ZSwgVHJ1
+ZSwgMCkKCiAgICAgICAgIyBDYXJnYXIgaW50ZXJmYWNlcyBhbCBpbmljaWFyCiAgICAgICAgc2Vs
+Zi5jYXJnYXJfaW50ZXJmYWNlcygpCgogICAgZGVmIGNyZWFyX2JvdG9uX2Nvbl9pY29ubyhzZWxm
+LCB0ZXh0bywgbm9tYnJlX2ljb25vKToKICAgICAgICAiIiJDcmVhIHVuIEd0ay5CdXR0b24gY29u
+IHVuIGljb25vIGEgbGEgaXpxdWllcmRhIGRlbCB0ZXh0by4iIiIKICAgICAgICBib3RvbiA9IEd0
+ay5CdXR0b24obGFiZWw9dGV4dG8pCiAgICAgICAgaWNvbm8gPSBHdGsuSW1hZ2UubmV3X2Zyb21f
+aWNvbl9uYW1lKG5vbWJyZV9pY29ubywgR3RrLkljb25TaXplLkJVVFRPTikKICAgICAgICBib3Rv
+bi5zZXRfaW1hZ2UoaWNvbm8pCiAgICAgICAgYm90b24uc2V0X2Fsd2F5c19zaG93X2ltYWdlKFRy
+dWUpICMgRnVlcnphIGEgcXVlIHNlIHZlYSBlbCBpY29ubyBlbiBjdWFscXVpZXIgZXNjcml0b3Jp
+bwogICAgICAgIHJldHVybiBib3RvbgoKICAgIGRlZiBhY3R1YWxpemFyX2VzdGFkbyhzZWxmLCBt
+ZW5zYWplLCBpY29ubz0iZGlhbG9nLWluZm9ybWF0aW9uLXN5bWJvbGljIik6CiAgICAgICAgIiIi
+QWN0dWFsaXphIGVsIHRleHRvIHkgZWwgaWNvbm8gZGUgbGEgYmFycmEgZGUgZXN0YWRvLiIiIgog
+ICAgICAgIHNlbGYubGJsX2VzdGFkby5zZXRfdGV4dChtZW5zYWplKQogICAgICAgIHNlbGYuaW1n
+X2VzdGFkby5zZXRfZnJvbV9pY29uX25hbWUoaWNvbm8sIEd0ay5JY29uU2l6ZS5NRU5VKQoKICAg
+IGRlZiBkZXRlY3Rhcl9pbnRlcmZhY2VzKHNlbGYpOgogICAgICAgIGludGVyZmFjZXMgPSBbXQog
+ICAgICAgIHJ1dGFfbmV0ID0gJy9zeXMvY2xhc3MvbmV0LycKICAgICAgICBpZiBvcy5wYXRoLmV4
+aXN0cyhydXRhX25ldCk6CiAgICAgICAgICAgIGZvciBkZXYgaW4gc29ydGVkKG9zLmxpc3RkaXIo
+cnV0YV9uZXQpKToKICAgICAgICAgICAgICAgIGlmIGRldiAhPSAnbG8nIGFuZCBub3QgZGV2LnN0
+YXJ0c3dpdGgoKCd2aXJicicsICdkb2NrZXInLCAndmV0aCcpKToKICAgICAgICAgICAgICAgICAg
+ICBpbnRlcmZhY2VzLmFwcGVuZChkZXYpCiAgICAgICAgcmV0dXJuIGludGVyZmFjZXMKCiAgICBk
+ZWYgY2FyZ2FyX2ludGVyZmFjZXMoc2VsZik6CiAgICAgICAgc2VsZWNjaW9uX3ByZXZpYSA9IHNl
+bGYuY29tYm9faWZhY2UuZ2V0X2FjdGl2ZV90ZXh0KCkKICAgICAgICBzZWxmLmNvbWJvX2lmYWNl
+LnJlbW92ZV9hbGwoKQogICAgICAgIAogICAgICAgIGlmYWNlcyA9IHNlbGYuZGV0ZWN0YXJfaW50
+ZXJmYWNlcygpCiAgICAgICAgaWYgbm90IGlmYWNlczoKICAgICAgICAgICAgc2VsZi5jb21ib19p
+ZmFjZS5hcHBlbmRfdGV4dCgiTm8gc2UgZGV0ZWN0YXJvbiB0YXJqZXRhcyIpCiAgICAgICAgICAg
+IHNlbGYuY29tYm9faWZhY2Uuc2V0X2FjdGl2ZSgwKQogICAgICAgICAgICByZXR1cm4KCiAgICAg
+ICAgZm9yIGlmYWNlIGluIGlmYWNlczoKICAgICAgICAgICAgc2VsZi5jb21ib19pZmFjZS5hcHBl
+bmRfdGV4dChpZmFjZSkKCiAgICAgICAgaWYgc2VsZWNjaW9uX3ByZXZpYSBpbiBpZmFjZXM6CiAg
+ICAgICAgICAgIHNlbGYuY29tYm9faWZhY2Uuc2V0X2FjdGl2ZShpZmFjZXMuaW5kZXgoc2VsZWNj
+aW9uX3ByZXZpYSkpCiAgICAgICAgZWxzZToKICAgICAgICAgICAgc2VsZi5jb21ib19pZmFjZS5z
+ZXRfYWN0aXZlKDApCgogICAgZGVmIG9uX3JlZnJlc2Nhcl9pbnRlcmZhY2VzKHNlbGYsIHdpZGdl
+dCk6CiAgICAgICAgc2VsZi5jYXJnYXJfaW50ZXJmYWNlcygpCiAgICAgICAgc2VsZi5hY3R1YWxp
+emFyX2VzdGFkbygiTGlzdGEgZGUgaW50ZXJmYWNlcyBhY3R1YWxpemFkYS4iLCAidmlldy1yZWZy
+ZXNoLXN5bWJvbGljIikKCiAgICBkZWYgb25faW50ZXJmYXpfY2FtYmlhZGEoc2VsZiwgY29tYm8p
+OgogICAgICAgIGlmYWNlID0gY29tYm8uZ2V0X2FjdGl2ZV90ZXh0KCkKICAgICAgICBpZiBub3Qg
+aWZhY2Ugb3IgaWZhY2UgPT0gIk5vIHNlIGRldGVjdGFyb24gdGFyamV0YXMiOgogICAgICAgICAg
+ICBzZWxmLmxibF9tYWNfYWN0dWFsLnNldF90ZXh0KCJNQUMgYWN0dWFsOiAtLS0iKQogICAgICAg
+ICAgICBzZWxmLmltZ19pZmFjZS5zZXRfZnJvbV9pY29uX25hbWUoIm5ldHdvcmstb2ZmbGluZS1z
+eW1ib2xpYyIsIEd0ay5JY29uU2l6ZS5ETkQpCiAgICAgICAgICAgIHJldHVybgoKICAgICAgICAj
+IENhbWJpYSBlbCBpY29ubyBkaW7DoW1pY2FtZW50ZSBzaSBlcyBXaS1GaSBvIENhYmxlCiAgICAg
+ICAgaWYgaWZhY2Uuc3RhcnRzd2l0aCgoIndsYW4iLCAid2xwIiwgIndseCIsICJhdGgiLCAicmEi
+KSk6CiAgICAgICAgICAgIHNlbGYuaW1nX2lmYWNlLnNldF9mcm9tX2ljb25fbmFtZSgibmV0d29y
+ay13aXJlbGVzcy1zeW1ib2xpYyIsIEd0ay5JY29uU2l6ZS5ETkQpCiAgICAgICAgZWxzZToKICAg
+ICAgICAgICAgc2VsZi5pbWdfaWZhY2Uuc2V0X2Zyb21faWNvbl9uYW1lKCJuZXR3b3JrLXdpcmVk
+LXN5bWJvbGljIiwgR3RrLkljb25TaXplLkRORCkKCiAgICAgICAgcmVzID0gc2VsZi5lamVjdXRh
+cihmIm1hY2NoYW5nZXIgLXMge2lmYWNlfSIpCiAgICAgICAgaWYgcmVzLnJldHVybmNvZGUgPT0g
+MDoKICAgICAgICAgICAgZm9yIGxpbmVhIGluIHJlcy5zdGRvdXQuc3BsaXRsaW5lcygpOgogICAg
+ICAgICAgICAgICAgaWYgIkN1cnJlbnQgTUFDIiBpbiBsaW5lYToKICAgICAgICAgICAgICAgICAg
+ICBzZWxmLmxibF9tYWNfYWN0dWFsLnNldF90ZXh0KGxpbmVhLnN0cmlwKCkpCiAgICAgICAgICAg
+ICAgICAgICAgYnJlYWsKICAgICAgICBlbHNlOgogICAgICAgICAgICBzZWxmLmxibF9tYWNfYWN0
+dWFsLnNldF90ZXh0KCJNQUMgYWN0dWFsOiBObyBkaXNwb25pYmxlIikKCiAgICBkZWYgZWplY3V0
+YXIoc2VsZiwgY29tYW5kbyk6CiAgICAgICAgcmV0dXJuIHN1YnByb2Nlc3MucnVuKGNvbWFuZG8s
+IHNoZWxsPVRydWUsIGNhcHR1cmVfb3V0cHV0PVRydWUsIHRleHQ9VHJ1ZSkKCiAgICBkZWYgb25f
+Y2FtYmlhcl9tYWMoc2VsZiwgd2lkZ2V0LCBtb2RvKToKICAgICAgICBpZmFjZSA9IHNlbGYuY29t
+Ym9faWZhY2UuZ2V0X2FjdGl2ZV90ZXh0KCkKICAgICAgICBpZiBub3QgaWZhY2Ugb3IgaWZhY2Ug
+PT0gIk5vIHNlIGRldGVjdGFyb24gdGFyamV0YXMiOgogICAgICAgICAgICBzZWxmLmFjdHVhbGl6
+YXJfZXN0YWRvKCJFcnJvcjogU2VsZWNjaW9uYSB1bmEgaW50ZXJmYXogdsOhbGlkYS4iLCAiZGlh
+bG9nLWVycm9yLXN5bWJvbGljIikKICAgICAgICAgICAgcmV0dXJuCgogICAgICAgIGlmIG1vZG8g
+PT0gIi1tIjoKICAgICAgICAgICAgbWFjID0gc2VsZi5lbnRyeV9tYWMuZ2V0X3RleHQoKS5zdHJp
+cCgpCiAgICAgICAgICAgIGlmIG5vdCBtYWM6CiAgICAgICAgICAgICAgICBzZWxmLmFjdHVhbGl6
+YXJfZXN0YWRvKCJFc2NyaWJlIHVuYSBkaXJlY2Npw7NuIE1BQyB2w6FsaWRhLiIsICJkaWFsb2ct
+d2FybmluZy1zeW1ib2xpYyIpCiAgICAgICAgICAgICAgICByZXR1cm4KICAgICAgICAgICAgY21k
+X21hYyA9IGYibWFjY2hhbmdlciAtbSB7bWFjfSB7aWZhY2V9IgogICAgICAgIGVsc2U6CiAgICAg
+ICAgICAgIGNtZF9tYWMgPSBmIm1hY2NoYW5nZXIge21vZG99IHtpZmFjZX0iCgogICAgICAgIHNl
+bGYuZWplY3V0YXIoInNoIC9ldGMvcmMuZC9yYy5uZXR3b3JrbWFuYWdlciBzdG9wIikKICAgICAg
+ICBzZWxmLmVqZWN1dGFyKGYiaWZjb25maWcge2lmYWNlfSBkb3duIikKICAgICAgICByZXN1bHRh
+ZG8gPSBzZWxmLmVqZWN1dGFyKGNtZF9tYWMpCiAgICAgICAgc2VsZi5lamVjdXRhcihmImlmY29u
+ZmlnIHtpZmFjZX0gdXAiKQogICAgICAgIHNlbGYuZWplY3V0YXIoInNoIC9ldGMvcmMuZC9yYy5u
+ZXR3b3JrbWFuYWdlciBzdGFydCIpCgogICAgICAgIGlmIHJlc3VsdGFkby5yZXR1cm5jb2RlID09
+IDA6CiAgICAgICAgICAgIHNlbGYub25faW50ZXJmYXpfY2FtYmlhZGEoc2VsZi5jb21ib19pZmFj
+ZSkKICAgICAgICAgICAgc2VsZi5hY3R1YWxpemFyX2VzdGFkbygiwqFEaXJlY2Npw7NuIE1BQyBh
+Y3R1YWxpemFkYSBjb3JyZWN0YW1lbnRlISIsICJlbWJsZW0tZGVmYXVsdC1zeW1ib2xpYyIpCiAg
+ICAgICAgZWxzZToKICAgICAgICAgICAgc2VsZi5hY3R1YWxpemFyX2VzdGFkbyhmIkVycm9yOiB7
+cmVzdWx0YWRvLnN0ZGVyci5zdHJpcCgpfSIsICJkaWFsb2ctZXJyb3Itc3ltYm9saWMiKQoKd2lu
+ID0gTWFjQ2hhbmdlcldpbmRvdygpCndpbi5jb25uZWN0KCJkZXN0cm95IiwgR3RrLm1haW5fcXVp
+dCkKd2luLnNob3dfYWxsKCkKR3RrLm1haW4oKQo=
+EOF
+chmod 755 "$PKG/usr/bin/macchangergui.py"
+
+# Entrada de menú en Wifislax
+mkdir -p "$PKG/usr/share/applications/wifislax/Hardware-Tools"
+cat << 'EOF' > "$PKG/usr/share/applications/wifislax/Hardware-Tools/macchanger.desktop"
+[Desktop Entry]
+Categories=Hardware-Tools;
+Comment[es_ES]=Cambia la mac de la interface
+Comment=Change device mac
+Exec=python3 /usr/bin/macchangergui.py
+Icon=macchanger
+MimeType=
+Name[es_ES]=Macchanger
+Name=Macchanger
+Path=
+StartupNotify=false
+Terminal=false
+TerminalOptions=
+Type=Application
+X-DBUS-ServiceName=
+X-DBUS-StartupType=
+X-KDE-SubstituteUID=false
+X-KDE-Username=
+EOF
+}
+
+# Descripcion del paquete para empaquetado txz/xzm
+F_slackdesc() {
+mkdir -p "$PKG/install"
+ESPACIOS=$(printf "%${#PRGNAM}s" "")
+cat << EOF > "$PKG/install/slack-desc"
+${ESPACIOS}|-----handy-ruler------------------------------------------------------|
+$PRGNAM: $PRGNAM (Utilidad para visualizar y manipular direcciones MAC)
+$PRGNAM:
+$PRGNAM: GNU MAC Changer es una utilidad que permite ver y modificar la
+$PRGNAM: dirección MAC de las interfaces de red de forma sencilla, soportando
+$PRGNAM: direcciones aleatorias, específicas o por fabricante (OUI).
+$PRGNAM:
+$PRGNAM: Web: $WEB
+$PRGNAM:
+$PRGNAM:
+$PRGNAM:
+EOF
+}
+
+###################################
+## BLOQUE PRINCIPAL DE EJECUCION ##
+###################################
+# 1. Inicializamos variables globales, trap y autodetección de PRGNAM
+f_variables
+# 2. Detectamos arquitectura del sistema
+f_arquitectura
+# 3. Comprobamos conexión a Internet
+f_comprobarConexion
+# 4. Mostramos el mensaje de presentación
+f_presentacion
+# 5. Comprobamos updates del propio script
+f_comprobarUpdates "$@"
+# 6. Inicializamos las variables propias del paquete (consulta WEB/VERSION/DOWNLOAD)
+F_variables
+# 7. Comprobamos versión instalada en el sistema y pedimos confirmación
+f_versionInstalada
+# 8. Creamos directorio temporal de trabajo
+f_directorioTemporal
+# 9. Descargamos sources
+f_download
+# 10. Descomprimimos sources
+f_descomprimir
+# 11. Entramos en el directorio descomprimido y ajustamos permisos
+f_cd
+# 12. Configuramos y compilamos
+F_compilar
+# 13. Hacemos strip sobre el paquete
+f_strip
+# 14. Creamos paquete (xzm/txz), instalamos, limpiamos y salimos
+f_tareasFinales

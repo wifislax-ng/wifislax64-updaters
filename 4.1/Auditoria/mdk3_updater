@@ -1,0 +1,124 @@
+#!/bin/sh
+
+# Script by www.seguridadwireless.net
+
+SCRIPT_VERSION=20261231
+
+############################################################
+## Funciones comunes. Su nombre empieza por f_ ##
+############################################################
+f_variables(){
+. /opt/wifislax-updaters/Funciones/funciones_updater
+}
+
+############################################################
+## Funciones propias del script. Su nombre empieza por F_ ##
+############################################################
+# Definicion de variables
+F_variables() {
+PRGNAM=mdk3
+EXTENSION=tar.bz2
+GESTOR=curl
+printf '\033]2;%s_updater\007' "$PRGNAM"
+WEB=https://salsa.debian.org/pkg-security-team/$PRGNAM
+VERSION=v6
+SOURCES=$PRGNAM-debian-master.$EXTENSION
+CD=$PRGNAM-debian-master
+DOWNLOAD=$WEB/-/archive/debian/master/$SOURCES
+}
+
+# Comprobar dependencias
+F_dependencias(){
+DEPENDENCIAS="aircrack-ng"
+f_dependencias
+}
+
+# Descomprimimos el fichero descargado y compilamos
+F_compilar(){ 
+printf '%sCompilando ...%s\n' "$VERDE" "$CIERRE"
+if [ -f debian/patches/series ]; then
+  while IFS= read -r patch || [ -n "$patch" ]; do
+    case "$patch" in
+      ""|\#*) continue ;;
+    esac
+    patch -Np1 -i "debian/patches/$patch" || exit 1
+  done < debian/patches/series
+fi
+
+sed 's|sbin|bin|g' -i Makefile
+make CC="gcc $SLKCFLAGS -fcommon" || exit 1
+make DESTDIR="${PKG}" PREFIX="/usr" install || exit 1
+install -Dm 644 docs/*.html -t "${PKG}/usr/share/doc/${PRGNAM}"
+
+# Entrada de menú en Wifislax
+mkdir -p "$PKG/usr/share/applications/wifislax/Wireless/"
+cat << 'EOF' > "$PKG/usr/share/applications/wifislax/Wireless/mdk3.desktop"
+[Desktop Entry]
+Categories=Wireless
+Exec=sh -c "mdk3 --fullhelp;bash"
+GenericName[es_ES]=Herramienta de pruebas de estrés inalámbrico
+GenericName=WLAN penetration tool
+Icon=mdk3
+MimeType=
+Name[es_ES]=Mdk3
+Name=Mdk3
+Path=
+StartupNotify=false
+Terminal=true
+TerminalOptions=
+Type=Application
+EOF
+}
+
+# Descripcion del paquete para empaquetado txz
+F_slackdesc(){
+mkdir -p "$PKG/install"
+ESPACIOS=$(printf "%${#PRGNAM}s" "")
+cat << EOF > "$PKG/install/slack-desc"
+${ESPACIOS}|-----handy-ruler------------------------------------------------------|
+$PRGNAM: $PRGNAM (Herramienta de pruebas y auditoría inalámbrica)
+$PRGNAM:
+$PRGNAM: MDK3 es una herramienta de prueba de concepto para explotar fallos
+$PRGNAM: comunes del protocolo IEEE 802.11 (deautenticación, saturación de
+$PRGNAM: balizas, fuerza bruta de SSID ocultos y pruebas de estrés WiFi).
+$PRGNAM:
+$PRGNAM: Web: $WEB
+$PRGNAM:
+$PRGNAM:
+$PRGNAM:
+EOF
+}
+
+###################################
+## BLOQUE PRINCIPAL DE EJECUCION ##
+###################################
+# 1. Inicializamos variables globales, trap y autodetección de PRGNAM
+f_variables
+# 2. Detectamos arquitectura del sistema
+f_arquitectura
+# 3. Comprobamos conexión a Internet
+f_comprobarConexion
+# 4. Mostramos el mensaje de presentación
+f_presentacion
+# 5. Comprobamos updates del propio script
+f_comprobarUpdates "$@"
+# 6. Inicializamos las variables propias del paquete (consulta WEB/VERSION/DOWNLOAD)
+F_variables
+# 7. Comprobamos versión instalada en el sistema y pedimos confirmación
+f_versionInstalada
+# 8. Comprobamos e instalamos dependencias
+F_dependencias
+# 9. Creamos directorio temporal de trabajo
+f_directorioTemporal
+# 10. Descargamos sources
+f_download
+# 11. Descomprimimos sources
+f_descomprimir
+# 12. Entramos en el directorio descomprimido y ajustamos permisos
+f_cd
+# 13. Configuramos y compilamos
+F_compilar
+# 14. Hacemos strip sobre el paquete
+f_strip
+# 15. Creamos paquete (xzm/txz), instalamos, limpiamos y salimos
+f_tareasFinales
