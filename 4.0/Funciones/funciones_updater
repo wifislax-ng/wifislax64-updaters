@@ -7,7 +7,7 @@
 # ==============================================================================
 # Define la versión interna de la librería y marca la marca de tiempo inicial
 # para calcular al final cuánto ha tardado todo el proceso de compilación.
-FUNCIONES_VERSION=20261230
+FUNCIONES_VERSION=20270101
 COMIENZO=${COMIENZO:-$(date +%s)}
 
 # Comprueba si la salida estándar (descriptor 1) es una terminal interactiva (TTY).
@@ -32,13 +32,22 @@ else
 fi
 
 # ==============================================================================
-# 2. VALIDACIÓN DE PRIVILEGIOS DE SUPERUSUARIO (ROOT)
+# 2. VALIDACIÓN DE PRIVILEGIOS DE SUPERUSUARIO (ROOT) Y TERMINAL INTERACTIVA
 # ==============================================================================
 # Verifica que el UID efectivo sea 0 (root). Es imprescindible porque el script
 # instala paquetes en el sistema, modifica permisos y escribe en rutas de sistema.
 if [ "$(id -u)" -ne 0 ]; then
     printf '\n%sEste script debe ejecutarse como root.%s\n\n' "$ROJO" "$CIERRE"
     exit 1
+fi
+
+# Evita ejecuciones accidentales en segundo plano al hacer clic en un gestor de
+# archivos (Dolphin, Thunar, etc.). Solo permite continuar si hay una terminal
+# real interactiva (Konsole/xterm/TTY) o si f_dependencias lo invoca con _DEP_AUTO=1.
+if [ "${_DEP_AUTO:-0}" -ne 1 ]; then
+    if [ ! -t 0 ] || [ ! -t 1 ]; then
+        exit 1
+    fi
 fi
 
 # ==============================================================================
@@ -359,7 +368,11 @@ f_versionInstalada() {
     fi
 
     printf '%sPulsa %sENTER%s si deseas actualizarla (o Ctrl+C para salir)%s\n' "$BLANCO" "$ROJO" "$BLANCO" "$CIERRE"
-    read -r _vi_dummy
+    if [ "${_DEP_AUTO:-0}" -ne 1 ]; then
+        if ! read -r _vi_dummy; then
+            exit 1
+        fi
+    fi
 
     # Extraemos el sufijo de BUILD actual (por defecto "wifislax")
     _vi_build_suffix=$(printf '%s' "${BUILD:-1wifislax}" | sed 's/^[0-9]*//')
@@ -443,7 +456,7 @@ f_dependencias() {
             find /usr/src/slapt-src -empty -type d -delete 2>/dev/null || true
             printf '%sDependencia %s%s %sRESUELTA%s.\n' "$BLANCO" "$AMARILLO" "$_dep_d" "$CYAN" "$CIERRE"
         else
-            _run_cmd 'printf "\n" | "$1" || { printf "\nError ejecutando %s. Pulsa ENTER...\n" "$1"; read -r _; exit 1; }' "$_dep_updater"
+            _run_cmd '_DEP_AUTO=1 "$1" || { printf "\nError ejecutando %s. Pulsa ENTER...\n" "$1"; read -r _; exit 1; }' "$_dep_updater"
             if ! _get_installed_pkg "$_dep_d" >/dev/null && ! command -v "$_dep_d" >/dev/null 2>&1; then
                 printf '\n%sNo se pudo resolver la dependencia %s%s%s.\n\n' "$ROJO" "$AMARILLO" "$_dep_d" "$CIERRE"
                 exit 1
