@@ -2,7 +2,7 @@
 
 # Script by www.seguridadwireless.net
 
-SCRIPT_VERSION=20261230
+SCRIPT_VERSION=20270101
 
 ############################################################
 ## Funciones comunes. Su nombre empieza por f_ ##
@@ -38,6 +38,29 @@ F_compilar(){
 printf '\n%sCompilando ...%s\n' "$VERDE" "$CIERRE"
 make OPENSSL=1 || exit 1
 make DESTDIR="${PKG}" PREFIX=/usr install || exit 1
+
+# Entrada de menú en Wifislax
+mkdir -p "$PKG/usr/share/applications/wifislax/Wpa_wps"
+cat << 'EOF' > "$PKG/usr/share/applications/wifislax/Wpa_wps/pixiewps.desktop"
+[Desktop Entry]
+Categories=Wpa wps;
+Exec=sh -c "pixiewps -h;bash"
+GenericName[es_ES]=Ataque a protocolo wps
+GenericName=Ataque a protocolo wps
+Icon=pixiewps
+MimeType=
+Name[es_ES]=Pixiewps
+Name=Pixiewps
+Path=
+StartupNotify=false
+Terminal=true
+TerminalOptions=
+Type=Application
+X-DBUS-ServiceName=
+X-DBUS-StartupType=
+X-KDE-SubstituteUID=false
+X-KDE-Username=
+EOF
 }
 
 # Descripcion del paquete para empaquetado txz
