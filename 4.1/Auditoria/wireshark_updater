@@ -2,7 +2,7 @@
 
 # Script by www.seguridadwireless.net
 
-SCRIPT_VERSION=20261230
+SCRIPT_VERSION=20270101
 
 ############################################################
 ## Funciones comunes. Su nombre empieza por f_ ##
@@ -66,10 +66,10 @@ sleep 1
 make || exit 1
 make install DESTDIR="$PKG" || exit 1
 
-# Creamos una config basica
-mkdir -p "$PKG$HOME/.$PRGNAM"
+# Creamos una config basica en la ruta moderna XDG (~/.config/wireshark)
+mkdir -p "$PKG$HOME/.config/$PRGNAM"
 
-cat > "$PKG$HOME/.$PRGNAM/recent" << 'EOF'
+cat > "$PKG$HOME/.config/$PRGNAM/recent" << 'EOF'
 # Main window maximized.
 # TRUE or FALSE (case-insensitive).
 gui.geometry_main_maximized: TRUE

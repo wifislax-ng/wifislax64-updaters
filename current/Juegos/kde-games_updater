@@ -2,7 +2,7 @@
 
 # Script by www.seguridadwireless.net
 
-SCRIPT_VERSION=20261230
+SCRIPT_VERSION=20270101
 
 ############################################################
 ## Funciones comunes. Su nombre empieza por f_ ##
@@ -49,9 +49,13 @@ F_versionInstalada() {
 	printf '\n__________________________________________\n\n'
 	printf '%sLa versión más nueva en su página web es... %s%s-%s%s\n\n' "$AMARILLO" "$CYAN" "$PRGNAM" "$VERSION" "$CIERRE"
 	printf '%sPulsa %sENTER%s si deseas actualizarla (o Ctrl+C para salir)%s\n' "$BLANCO" "$ROJO" "$BLANCO" "$CIERRE"
-	read -r _vi_dummy
+	if [ "${_DEP_AUTO:-0}" -ne 1 ]; then
+		if ! read -r _vi_dummy; then
+			exit 1
+		fi
+	fi
 
-	BUILD=${BUILD:-1}
+	BUILD=${BUILD:-1wifislax}
 	COMIENZO=$(date +%s)
 }
 
@@ -97,7 +101,7 @@ F_tareasFinales(){
 	sleep 1
 	f_categoria || exit 1
 
-	_xzm_destino="${_cat_out_dir}/${PRGNAM}-${VERSION}-${ARCH}-${BUILD}${TAG}.xzm"
+	_xzm_destino="${_cat_out_dir}/${PRGNAM}-${VERSION}-${ARCH}-${BUILD}.xzm"
 
 	cd "$PKG" || exit 1
 	cleandir "$PKG" >/dev/null 2>&1 || true
@@ -136,25 +140,6 @@ F_tareasFinales(){
 	printf '%sBye Bye%s\n\n' "$VERDE" "$CIERRE"
 
 	exit 0
-}
-
-# Descripcion del paquete para empaquetado txz
-F_slackdesc(){
-mkdir -p "$PKG/install"
-ESPACIOS=$(printf "%${#PRGNAM}s" "")
-cat << EOF > "$PKG/install/slack-desc"
-${ESPACIOS}|-----handy-ruler------------------------------------------------------|
-$PRGNAM: $PRGNAM (Colección oficial de juegos del entorno KDE)
-$PRGNAM:
-$PRGNAM: KDE Games es la colección oficial de juegos de mesa, lógica, cartas,
-$PRGNAM: estrategia y arcade desarrollados para el entorno de escritorio KDE
-$PRGNAM: (KPatience, KMines, KMahjongg, KSudoku, KBattleship, entre otros).
-$PRGNAM:
-$PRGNAM: Web: https://apps.kde.org/games/
-$PRGNAM:
-$PRGNAM:
-$PRGNAM:
-EOF
 }
 
 ###################################

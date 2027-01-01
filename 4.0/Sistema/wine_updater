@@ -78,7 +78,7 @@ cat << 'EOF' > "$PKG/etc/fonts/conf.avail/30-win32-aliases.conf"
 
   <alias binding="same">
     <family>MS Sans Serif</family>
-    <prefer><family>Microsoft Sans Serif</family></prefer>
+    <prefer><family>Microsoft Sans Serif</prefer>
     <default><family>sans-serif</family></default>
   </alias>
 </fontconfig>
@@ -125,7 +125,7 @@ Name=Wine Configuration
 Name[es]=Configuración de Wine
 Name[fr]=Configuration de Wine
 Name[de]=Wine-Konfiguration
-Name[it]=Configurazione di Wine
+Name[it]=Configurazione de Wine
 Comment=Configure Wine
 Comment[es]=Configura las opciones y bibliotecas de Wine
 Comment[fr]=Configure les paramètres et bibliothèques de Wine
@@ -158,7 +158,6 @@ EOF
 for _cfg_f in \
     "$PKG/etc/fonts/conf.avail/30-win32-aliases.conf" \
     "$PKG/usr/lib$LIBDIRSUFFIX/binfmt.d/wine.conf" \
-    "$PKG/etc/xdg/menus/applications-merged/wine.menu" \
     "$PKG/usr/share/applications/"*.desktop; do
     [ -f "$_cfg_f" ] && chmod 644 "$_cfg_f"
 done
