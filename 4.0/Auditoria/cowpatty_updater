@@ -2,7 +2,7 @@
 
 # Script by www.seguridadwireless.net
 
-SCRIPT_VERSION=20261231
+SCRIPT_VERSION=20270101
 
 ############################################################
 ## Funciones comunes. Su nombre empieza por f_ ##
@@ -55,34 +55,43 @@ install -Dm 644 dict "${PKG}/usr/share/cowpatty/dict"
 mkdir -p "$PKG/usr/share/applications/wifislax/Wpa/"
 cat << 'EOF' > "$PKG/usr/share/applications/wifislax/Wpa/cowpatty.desktop"
 [Desktop Entry]
-Categories=Wpa
+Categories=Wpa;
 Exec=sh -c "cowpatty -h;bash"
-GenericName=Rainbow Table Wpa Attack
-GenericName[es_ES]=Ataque A Wpa Con Rainbow Tables
-Icon=cowpatty
 Name=Cowpatty
-Name[es_ES]=Cowpatty
-Path=
+GenericName=WPA/WPA2 Dictionary Attack Tool
+GenericName[es]=Auditoría WPA/WPA2 por diccionario
+GenericName[fr]=Outil d'attaque par dictionnaire WPA/WPA2
+GenericName[de]=WPA/WPA2-Wörterbuchangriff-Werkzeug
+GenericName[it]=Strumento di attacco a dizionario WPA/WPA2
+Comment=Offline dictionary attack against WPA-PSK and WPA2-PSK networks
+Comment[es]=Ataque de diccionario offline contra redes inalámbricas WPA/WPA2-PSK
+Comment[fr]=Attaque par dictionnaire hors ligne contre les réseaux WPA/WPA2-PSK
+Comment[de]=Offline-Wörterbuchangriff gegen WPA/WPA2-PSK-Netzwerke
+Comment[it]=Attacco a dizionario offline contro reti wireless WPA/WPA2-PSK
+Icon=cowpatty
 StartupNotify=false
 Terminal=true
-TerminalOptions=
 Type=Application
 EOF
 
-cat << 'EOF' > "$PKG/usr/share/applications/wifislax/Wpa/grnpmk.desktop"
+cat << 'EOF' > "$PKG/usr/share/applications/wifislax/Wpa/genpmk.desktop"
 [Desktop Entry]
-Categories=Wpa
+Categories=Wpa;
 Exec=sh -c "genpmk -h;bash"
-GenericName=Rainbow Tables Generator
-GenericName[es_ES]=Generador De Rainbow Tables
-Icon=genpmk
-MimeType=
 Name=Genpmk
-Name[es_ES]=Genpmk
-Path=
+GenericName=PMK Rainbow Tables Generator
+GenericName[es]=Generador de tablas PMK
+GenericName[fr]=Générateur de tables PMK
+GenericName[de]=PMK-Rainbow-Tables-Generator
+GenericName[it]=Generatore di tabelle PMK
+Comment=Precompute WPA/WPA2 PMK hash tables for faster auditing
+Comment[es]=Precalcula tablas de hashes PMK WPA/WPA2 para acelerar auditorías
+Comment[fr]=Précalcule des tables de hachage PMK WPA/WPA2 pour accélérer les audits
+Comment[de]=Berechnet WPA/WPA2-PMK-Hash-Tabellen für schnellere Audits vor
+Comment[it]=Precalcola tabelle hash PMK WPA/WPA2 per velocizzare gli audit
+Icon=genpmk
 StartupNotify=false
 Terminal=true
-TerminalOptions=
 Type=Application
 EOF
 }

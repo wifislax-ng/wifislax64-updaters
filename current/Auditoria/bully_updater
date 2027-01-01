@@ -2,7 +2,7 @@
 
 # Script by www.seguridadwireless.net
 
-SCRIPT_VERSION=20261231
+SCRIPT_VERSION=20270101
 
 ############################################################
 ## Funciones comunes. Su nombre empieza por f_ ##
@@ -22,8 +22,8 @@ GESTOR=curl
 printf '\033]2;%s_updater\007' "$PRGNAM"
 WEB=https://github.com/kimocoder/$PRGNAM
 VERSION=$(curl -sL "$WEB/tags" | grep -oE '/releases/tag/v?[0-9][^"]*' | sed -E 's|.*/tag/v?||' | tr '-' '.' | sort -V | tail -n 1)
-SOURCES=$(printf '%s' "$VERSION" | sed 's/\.\([^.]*\)$/-\1/').$EXTENSION
-CD=$PRGNAM-$(printf '%s' "$VERSION" | sed 's/\.\([^.]*\)$/-\1/')
+SOURCES=$(printf '%s' "$VERSION" | sed 's/\.\([^.]*\)$/-/').$EXTENSION
+CD=$PRGNAM-$(printf '%s' "$VERSION" | sed 's/\.\([^.]*\)$/-/')
 DOWNLOAD=$WEB/archive/refs/tags/$SOURCES
 }
 
@@ -45,16 +45,20 @@ cat << 'EOF' > "$PKG/usr/share/applications/wifislax/Wpa_wps/bully.desktop"
 [Desktop Entry]
 Categories=Wpa wps;
 Exec=sh -c "bully;bash"
-GenericName[es_ES]=Ataque a protocolo wps
-GenericName=Atttack wps protocol
-Icon=bully
-MimeType=
-Name[es_ES]=Bully
 Name=Bully
-Path=
+GenericName=WPS Brute Force Attack Tool
+GenericName[es]=Herramienta de ataque WPS por fuerza bruta
+GenericName[fr]=Outil d'attaque WPS par force brute
+GenericName[de]=WPS-Brute-Force-Angriffswerkzeug
+GenericName[it]=Strumento di attacco WPS forza bruta
+Comment=Brute force attack against WiFi Protected Setup (WPS) protocol
+Comment[es]=Ataque de fuerza bruta contra el protocolo WiFi Protected Setup (WPS)
+Comment[fr]=Attaque par force brute contre le protocole WiFi Protected Setup (WPS)
+Comment[de]=Brute-Force-Angriff gegen das WiFi Protected Setup (WPS)-Protokoll
+Comment[it]=Attacco forza bruta contro il protocollo WiFi Protected Setup (WPS)
+Icon=bully
 StartupNotify=false
 Terminal=true
-TerminalOptions=
 Type=Application
 EOF
 }

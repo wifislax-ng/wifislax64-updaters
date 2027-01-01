@@ -2,7 +2,7 @@
 
 # Script by www.seguridadwireless.net
 
-SCRIPT_VERSION=20261230
+SCRIPT_VERSION=20270101
 
 ############################################################
 ## Funciones comunes. Su nombre empieza por f_ ##
@@ -60,12 +60,23 @@ cat << 'EOF' > "$PKG/usr/share/applications/wifislax/Servidores/xampp.desktop"
 Categories=Servidores;
 Exec=xampp
 Icon=xampp
-MimeType=
-Name=Xampp server
-Path=
+Name=XAMPP Server
+Name[es]=Servidor XAMPP
+Name[fr]=Serveur XAMPP
+Name[de]=XAMPP-Server
+Name[it]=Server XAMPP
+GenericName=Local Web Server Environment
+GenericName[es]=Entorno de servidor web local
+GenericName[fr]=Environnement de serveur web local
+GenericName[de]=Lokale Webserver-Umgebung
+GenericName[it]=Ambiente server web locale
+Comment=Start Apache, MariaDB, PHP and Perl local server
+Comment[es]=Inicia el servidor local Apache, MariaDB, PHP y Perl
+Comment[fr]=Démarre le serveur local Apache, MariaDB, PHP et Perl
+Comment[de]=Startet den lokalen Apache-, MariaDB-, PHP- und Perl-Server
+Comment[it]=Avvia il server locale Apache, MariaDB, PHP e Perl
 StartupNotify=true
 Terminal=false
-TerminalOptions=
 Type=Application
 EOF
 
@@ -75,13 +86,23 @@ cat << 'EOF' > "$PKG/usr/share/applications/wifislax/Servidores/xampp_control_pa
 Categories=Servidores;
 Exec=/opt/lampp/manager-linux-x64.run
 Icon=xampp-stop
-MimeType=
-Name[es]=Xampp panel de control
-Name=xampp_control_pannel
-Path=
+Name=XAMPP Control Panel
+Name[es]=Panel de control de XAMPP
+Name[fr]=Panneau de contrôle XAMPP
+Name[de]=XAMPP-Kontrollfeld
+Name[it]=Pannello di controllo XAMPP
+GenericName=XAMPP Service Manager
+GenericName[es]=Gestor de servicios de XAMPP
+GenericName[fr]=Gestionnaire de services XAMPP
+GenericName[de]=XAMPP-Dienstmanager
+GenericName[it]=Gestore servizi XAMPP
+Comment=Graphical manager to start, stop and configure XAMPP services
+Comment[es]=Gestor gráfico para iniciar, detener y configurar servicios de XAMPP
+Comment[fr]=Gestionnaire graphique pour démarrer, arrêter et configurer XAMPP
+Comment[de]=Grafischer Manager zum Starten, Stoppen und Konfigurieren von XAMPP
+Comment[it]=Gestore grafico per avviare, arrestare e configurare i servizi XAMPP
 StartupNotify=true
 Terminal=false
-TerminalOptions=
 Type=Application
 EOF
 

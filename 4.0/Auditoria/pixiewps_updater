@@ -45,21 +45,22 @@ cat << 'EOF' > "$PKG/usr/share/applications/wifislax/Wpa_wps/pixiewps.desktop"
 [Desktop Entry]
 Categories=Wpa wps;
 Exec=sh -c "pixiewps -h;bash"
-GenericName[es_ES]=Ataque a protocolo wps
-GenericName=Ataque a protocolo wps
-Icon=pixiewps
-MimeType=
-Name[es_ES]=Pixiewps
 Name=Pixiewps
-Path=
+GenericName=WPS Pixie Dust Offline Attack Tool
+GenericName[es]=Herramienta de ataque offline Pixie Dust para WPS
+GenericName[fr]=Outil d'attaque hors ligne Pixie Dust pour WPS
+GenericName[de]=Offline-Pixie-Dust-Angriffswerkzeug für WPS
+GenericName[it]=Strumento di attacco offline Pixie Dust per WPS
+Comment=Offline brute force attack exploiting low entropy WPS nonces
+Comment[es]=Explota de forma offline la vulnerabilidad Pixie Dust en el protocolo WPS
+Comment[fr]=Exploite hors ligne la vulnérabilité Pixie Dust dans le protocole WPS
+Comment[de]=Nutzt die Pixie-Dust-Schwachstelle im WPS-Protokoll offline aus
+Comment[it]=Sfrutta offline la vulnerabilità Pixie Dust nel protocollo WPS
+Icon=pixiewps
 StartupNotify=false
 Terminal=true
-TerminalOptions=
 Type=Application
-X-DBUS-ServiceName=
-X-DBUS-StartupType=
 X-KDE-SubstituteUID=false
-X-KDE-Username=
 EOF
 }
 

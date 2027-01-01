@@ -2,7 +2,7 @@
 
 # Script by www.seguridadwireless.net
 
-SCRIPT_VERSION=20261230
+SCRIPT_VERSION=20270101
 
 ############################################################
 ## Funciones comunes. Su nombre empieza por f_ ##
@@ -100,7 +100,15 @@ mkdir -p "$PKG/usr/share/applications"
 cat << 'EOF' > "$PKG/usr/share/applications/wine-uninstaller.desktop"
 [Desktop Entry]
 Name=Uninstall Wine Software
+Name[es]=Desinstalar software de Wine
+Name[fr]=Désinstaller un logiciel Wine
+Name[de]=Wine-Software deinstallieren
+Name[it]=Disinstalla software Wine
 Comment=Uninstall Windows applications for Wine
+Comment[es]=Desinstala aplicaciones de Windows instaladas en Wine
+Comment[fr]=Désinstalle les applications Windows installées sous Wine
+Comment[de]=Deinstalliert unter Wine installierte Windows-Anwendungen
+Comment[it]=Disinstalla le applicazioni Windows installate in Wine
 Exec=wine uninstaller
 Terminal=false
 Type=Application
@@ -114,7 +122,15 @@ Exec=winecfg
 Icon=wifislax-winecfg
 Terminal=false
 Name=Wine Configuration
+Name[es]=Configuración de Wine
+Name[fr]=Configuration de Wine
+Name[de]=Wine-Konfiguration
+Name[it]=Configurazione di Wine
 Comment=Configure Wine
+Comment[es]=Configura las opciones y bibliotecas de Wine
+Comment[fr]=Configure les paramètres et bibliothèques de Wine
+Comment[de]=Konfiguriert die Einstellungen und Bibliotheken von Wine
+Comment[it]=Configura le impostazioni e le librerie di Wine
 Type=Application
 Categories=Settings;
 EOF
@@ -122,7 +138,15 @@ EOF
 cat << 'EOF' > "$PKG/usr/share/applications/wine-browsedrive.desktop"
 [Desktop Entry]
 Name=Browse C: Drive
+Name[es]=Explorar unidad C:
+Name[fr]=Parcourir le lecteur C:
+Name[de]=Laufwerk C: durchsuchen
+Name[it]=Esplora unità C:
 Comment=Browse your virtual C: drive
+Comment[es]=Explora la unidad virtual C: de Wine
+Comment[fr]=Parcourt le lecteur virtuel C: de Wine
+Comment[de]=Durchsucht das virtuelle Laufwerk C: von Wine
+Comment[it]=Esplora l'unità virtuale C: di Wine
 Exec=wine winebrowser c:
 Terminal=false
 Type=Application

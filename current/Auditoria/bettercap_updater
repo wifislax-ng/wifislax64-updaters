@@ -2,7 +2,7 @@
 
 # Script by www.seguridadwireless.net
 
-SCRIPT_VERSION=20261231
+SCRIPT_VERSION=20270101
 
 ############################################################
 ## Funciones comunes. Su nombre empieza por f_ ##
@@ -64,12 +64,19 @@ cat << 'EOF' > "$PKG/usr/share/applications/wifislax/Redes/bettercap.desktop"
 Categories=Redes;
 Exec=sh -c "bettercap --help;bash"
 Icon=bettercap
-MimeType=
 Name=Bettercap
-Path=
+GenericName=Network Attack & Monitoring Framework
+GenericName[es]=Framework de auditoría y ataques de red
+GenericName[fr]=Framework d'audit et d'attaques réseau
+GenericName[de]=Framework für Netzwerk-Audits und -Angriffe
+GenericName[it]=Framework di audit e attacchi di rete
+Comment=Modular framework for WiFi, BLE and Ethernet MITM attacks
+Comment[es]=Herramienta modular para reconocimiento, monitorización y ataques MITM en redes
+Comment[fr]=Outil modulaire pour la reconnaissance, la surveillance et les attaques MITM
+Comment[de]=Modulares Werkzeug für Aufklärung, Überwachung und MITM-Angriffe
+Comment[it]=Strumento modulare per ricognizione, monitoraggio e attacchi MITM
 Terminal=true
 StartupNotify=false
-TerminalOptions=
 Type=Application
 EOF
 }

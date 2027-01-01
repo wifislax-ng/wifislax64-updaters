@@ -48,13 +48,18 @@ make install DESTDIR="$PKG" || return 1
 mkdir -p "$PKG/usr/share/applications/wifislax/Redes"
 cat << 'EOF' > "$PKG/usr/share/applications/wifislax/Redes/netcat.desktop"
 [Desktop Entry]
-Version=1.0
 Type=Application
 Name=Netcat
 GenericName=TCP/UDP Network Utility
 GenericName[es]=Utilidad de red TCP/UDP
+GenericName[fr]=Utilitaire réseau TCP/UDP
+GenericName[de]=TCP/UDP-Netzwerkdienstprogramm
+GenericName[it]=Utilità di rete TCP/UDP
 Comment=Read and write data across network connections using TCP or UDP
 Comment[es]=Lee y escribe datos a través de conexiones de red TCP o UDP
+Comment[fr]=Lit et écrit des données sur des connexions réseau TCP ou UDP
+Comment[de]=Liest und schreibt Daten über TCP- oder UDP-Netzwerkverbindungen
+Comment[it]=Legge e scrive dati su connessioni di rete TCP o UDP
 Exec=sh -c 'netcat --help; exec "${SHELL:-sh}"'
 Icon=netcat
 Terminal=true

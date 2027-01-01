@@ -2,7 +2,7 @@
 
 # Script by www.seguridadwireless.net
 
-SCRIPT_VERSION=20261231
+SCRIPT_VERSION=20270101
 
 ############################################################
 ## Funciones comunes. Su nombre empieza por f_ ##
@@ -51,13 +51,19 @@ cat << 'EOF' > "$PKG/usr/share/applications/wifislax/Wireless/feedingbottle.desk
 Categories=Wireless;
 Exec=feedingbottle
 Icon=feedingbottle_icon
-MimeType=
-Name[es_ES]=FeedingBottle
 Name=FeedingBottle
-Path=
+GenericName=Aircrack-ng GUI
+GenericName[es]=Interfaz gráfica para Aircrack-ng
+GenericName[fr]=Interface graphique pour Aircrack-ng
+GenericName[de]=Grafische Oberfläche für Aircrack-ng
+GenericName[it]=Interfaccia grafica per Aircrack-ng
+Comment=Graphical frontend for wireless auditing with aircrack-ng
+Comment[es]=Interfaz gráfica para auditoría inalámbrica con aircrack-ng
+Comment[fr]=Interface graphique pour l'audit sans fil avec aircrack-ng
+Comment[de]=Grafische Oberfläche für WLAN-Audits mit aircrack-ng
+Comment[it]=Interfaccia grafica per l'audit wireless con aircrack-ng
 StartupNotify=false
 Terminal=false
-TerminalOptions=
 Type=Application
 EOF
 }

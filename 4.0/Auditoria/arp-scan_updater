@@ -2,7 +2,7 @@
 
 # Script by www.seguridadwireless.net
 
-SCRIPT_VERSION=20261231
+SCRIPT_VERSION=20270101
 
 ############################################################
 ## Funciones comunes. Su nombre empieza por f_ ##
@@ -160,12 +160,19 @@ cat << 'EOF' > "$PKG/usr/share/applications/wifislax/Redes/arp-scan.desktop"
 Categories=Redes;
 Exec=sh -c "arp-scan -h;bash"
 Icon=arp-scan
-MimeType=
 Name=Arp-scan
-Path=
+GenericName=ARP Network Scanner
+GenericName[es]=Escáner de red ARP
+GenericName[fr]=Scanner réseau ARP
+GenericName[de]=ARP-Netzwerk-Scanner
+GenericName[it]=Scanner di rete ARP
+Comment=Discover and fingerprint IP hosts on the local network using ARP
+Comment[es]=Descubre e identifica equipos conectados en la red local mediante ARP
+Comment[fr]=Découvre et identifie les hôtes sur le réseau local via ARP
+Comment[de]=Erkennt und identifiziert Hosts im lokalen Netzwerk mittels ARP
+Comment[it]=Scopre e identifica gli host nella rete locale tramite ARP
 Terminal=true
 StartupNotify=false
-TerminalOptions=
 Type=Application
 EOF
 }

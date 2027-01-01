@@ -2,7 +2,7 @@
 
 # Script by www.seguridadwireless.net
 
-SCRIPT_VERSION=20261230
+SCRIPT_VERSION=20270101
 
 ############################################################
 ## Funciones comunes. Su nombre empieza por f_ ##
@@ -60,23 +60,24 @@ mkdir -p "$PKG/usr/share/applications"
 cat << 'EOF' > "$PKG/usr/share/applications/$PRGNAM.desktop"
 [Desktop Entry]
 Categories=Network;WebBrowser;
-Encoding=UTF-8
 Exec=google-chrome %u
-GenericName[es_ES]=Navegador Web
+Name=Google Chrome
 GenericName=Web Browser
+GenericName[es]=Navegador web
+GenericName[fr]=Navigateur web
+GenericName[de]=Webbrowser
+GenericName[it]=Browser web
+Comment=Access the Internet with Google Chrome
+Comment[es]=Accede a Internet con Google Chrome
+Comment[fr]=Accéder à Internet avec Google Chrome
+Comment[de]=Mit Google Chrome auf das Internet zugreifen
+Comment[it]=Accedi a Internet con Google Chrome
 Icon=google-chrome
 MimeType=text/html;
-Name[es_ES]=Google-chrome
-Name=Google-chrome
-Path=
 StartupNotify=false
 Terminal=false
-TerminalOptions=
 Type=Application
-X-DBUS-ServiceName=
-X-DBUS-StartupType=
 X-KDE-SubstituteUID=false
-X-KDE-Username=
 EOF
 chmod 0644 "$PKG/usr/share/applications/$PRGNAM.desktop"
 }

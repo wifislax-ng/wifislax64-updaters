@@ -47,12 +47,18 @@ Categories=Wireless;
 Exec=sh -c "wifijammer -h;${SHELL:-bash}"
 Icon=wifijammer
 Name=Wifijammer
-GenericName[es]=Desautentica clientes en redes wpa
-GenericName=Deauth wpa clients
-Path=
+GenericName=WiFi Deauthentication Utility
+GenericName[es]=Utilidad de desautenticación WiFi
+GenericName[fr]=Utilitaire de désauthentification WiFi
+GenericName[de]=WLAN-Deauthentifizierungsdienstprogramm
+GenericName[it]=Utilità di deautenticazione WiFi
+Comment=Continuously deauthenticate wireless clients across channels
+Comment[es]=Desautentica clientes en redes inalámbricas de forma continua
+Comment[fr]=Désauthentifie en continu les clients sur les réseaux sans fil
+Comment[de]=Deauthentifiziert kontinuierlich Clients in drahtlosen Netzwerken
+Comment[it]=Deautentica continuamente i client nelle reti wireless
 StartupNotify=true
 Terminal=true
-TerminalOptions=
 Type=Application
 EOF
 }

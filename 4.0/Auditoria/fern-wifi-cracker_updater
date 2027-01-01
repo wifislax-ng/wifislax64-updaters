@@ -57,14 +57,21 @@ mkdir -p "$PKG/usr/share/applications/wifislax/Wireless/"
 cat << 'EOF' > "$PKG/usr/share/applications/wifislax/Wireless/Fern_Wifi_Cracker.desktop"
 [Desktop Entry]
 Name=Fern Wifi Cracker
-Version=1.0
+GenericName=Wireless Security Auditing GUI
+GenericName[es]=Interfaz gráfica de auditoría inalámbrica
+GenericName[fr]=Interface graphique d'audit sans fil
+GenericName[de]=Grafische Oberfläche für WLAN-Sicherheitsaudits
+GenericName[it]=Interfaccia grafica per l'audit della sicurezza wireless
+Comment=Graphical tool for auditing and recovering WEP, WPA and WPS keys
+Comment[es]=Herramienta gráfica para auditar y recuperar claves WEP, WPA y WPS
+Comment[fr]=Outil graphique pour auditer et récupérer les clés WEP, WPA et WPS
+Comment[de]=Grafisches Werkzeug zum Auditieren und Wiederherstellen von WEP-, WPA- und WPS-Schlüsseln
+Comment[it]=Strumento grafico per l'audit e il recupero di chiavi WEP, WPA e WPS
 Exec=fern-wifi-cracker
-Comment=
 Icon=fern
 Type=Application
 Terminal=false
 StartupNotify=false
-Encoding=UTF-8
 Categories=Wireless;
 EOF
 }

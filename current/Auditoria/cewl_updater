@@ -83,21 +83,23 @@ cat << 'EOF' > "$PKG/usr/share/applications/wifislax/Diccionarios/cewl.desktop"
 [Desktop Entry]
 Categories=Diccionarios;
 Exec=sh -c "cewl -h;bash"
-GenericName[es_ES]=Generador De Diccionarios
-GenericName=Generador De Diccionarios
+GenericName=Custom Word List Generator
+GenericName[es]=Generador de diccionarios
+GenericName[fr]=Générateur de listes de mots
+GenericName[de]=Wörterbuch-Generator
+GenericName[it]=Generatore di dizionari
+Comment=Spider websites to generate custom wordlists
+Comment[es]=Rastrea sitios web para generar listas de palabras personalizadas
+Comment[fr]=Explore des sites web pour générer des listes de mots personnalisées
+Comment[de]=Durchsucht Websites zur Erstellung benutzerdefinierter Wortlisten
+Comment[it]=Analizza siti web per generare dizionari personalizzati
 Icon=cewl
-MimeType=
-Name[es_ES]=CeWL
 Name=CeWL
 Path=/root/Diccionarios-WPA
 StartupNotify=false
 Terminal=true
-TerminalOptions=
 Type=Application
-X-DBUS-ServiceName=
-X-DBUS-StartupType=
 X-KDE-SubstituteUID=false
-X-KDE-Username=
 EOF
 }
 

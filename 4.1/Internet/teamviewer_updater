@@ -2,7 +2,7 @@
 
 # Script by www.seguridadwireless.net
 
-SCRIPT_VERSION=20261230
+SCRIPT_VERSION=20270101
 
 ############################################################
 ## Funciones comunes. Su nombre empieza por f_ ##
@@ -41,12 +41,19 @@ fi
 # Creamos nuestro desktop con soporte root (teamviewer -r) y lo enlazamos
 cat << 'EOF' > "$PKG/opt/teamviewer/tv_bin/desktop/com.teamviewer.TeamViewer.desktop"
 [Desktop Entry]
-Version=1.0
-Encoding=UTF-8
 Type=Application
 Categories=Network;
 Name=TeamViewer
-Comment=Remote control and meeting solution.
+GenericName=Remote Desktop & Support
+GenericName[es]=Escritorio remoto y soporte técnico
+GenericName[fr]=Bureau à distance et assistance technique
+GenericName[de]=Remote-Desktop und technischer Support
+GenericName[it]=Desktop remoto e supporto tecnico
+Comment=Remote control, desktop sharing and online meeting solution
+Comment[es]=Control remoto de escritorios, transferencia de archivos y soporte técnico
+Comment[fr]=Contrôle à distance, partage d'écran et réunions en ligne
+Comment[de]=Fernsteuerung, Desktop-Freigabe und Online-Meetings
+Comment[it]=Controllo remoto, condivisione desktop e riunioni online
 Exec=/opt/teamviewer/tv_bin/script/teamviewer -r
 Icon=TeamViewer
 EOF

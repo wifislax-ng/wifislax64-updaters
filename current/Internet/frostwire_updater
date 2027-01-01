@@ -2,7 +2,7 @@
 
 # Script by www.seguridadwireless.net
 
-SCRIPT_VERSION=20261230
+SCRIPT_VERSION=20270101
 
 ############################################################
 ## Funciones comunes. Su nombre empieza por f_ ##
@@ -49,12 +49,17 @@ ln -s "$PRGNAM-$VERSION" "$PKG/opt/$PRGNAM"
 # Entrada a menu para Frostwire
 cat > "$PKG/usr/share/applications/$PRGNAM.desktop" << 'EOF'
 [Desktop Entry]
-Version=1.0
 Name=FrostWire
-GenericName=P2P Bittorrent and cloud downloader
-GenericName[es]=P2P cliente Bittorrent
-Comment=Search and explore all kinds of files on the Bittorrent network and download videos from the cloud 
-Comment[es]=Busque y explore todo tipo de archivos en la red Bittorrent
+GenericName=P2P BitTorrent Client
+GenericName[es]=Cliente P2P BitTorrent
+GenericName[fr]=Client P2P BitTorrent
+GenericName[de]=P2P-BitTorrent-Client
+GenericName[it]=Client P2P BitTorrent
+Comment=Search and download files on the BitTorrent network and cloud
+Comment[es]=Busca y descarga archivos en la red BitTorrent y la nube
+Comment[fr]=Recherche et télécharge des fichiers sur le réseau BitTorrent et le cloud
+Comment[de]=Sucht und lädt Dateien im BitTorrent-Netzwerk und in der Cloud herunter
+Comment[it]=Cerca e scarica file sulla rete BitTorrent e sul cloud
 Exec=/usr/bin/frostwire %U
 Icon=frostwire
 Terminal=false

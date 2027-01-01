@@ -2,7 +2,7 @@
 
 # Script by www.seguridadwireless.net
 
-SCRIPT_VERSION=20261231
+SCRIPT_VERSION=20270101
 
 ############################################################
 ## Funciones comunes. Su nombre empieza por f_ ##
@@ -54,18 +54,22 @@ install -Dm 644 docs/*.html -t "${PKG}/usr/share/doc/${PRGNAM}"
 mkdir -p "$PKG/usr/share/applications/wifislax/Wireless/"
 cat << 'EOF' > "$PKG/usr/share/applications/wifislax/Wireless/mdk3.desktop"
 [Desktop Entry]
-Categories=Wireless
+Categories=Wireless;
 Exec=sh -c "mdk3 --fullhelp;bash"
-GenericName[es_ES]=Herramienta de pruebas de estrés inalámbrico
-GenericName=WLAN penetration tool
-Icon=mdk3
-MimeType=
-Name[es_ES]=Mdk3
 Name=Mdk3
-Path=
+GenericName=WLAN Penetration & Stress Testing Tool
+GenericName[es]=Herramienta de pruebas de estrés inalámbrico
+GenericName[fr]=Outil de test de résistance et d'audit sans fil
+GenericName[de]=WLAN-Penetrations- und Stresstest-Werkzeug
+GenericName[it]=Strumento di penetrazione e stress test wireless
+Comment=Exploit common IEEE 802.11 protocol weaknesses
+Comment[es]=Explota fallos comunes del protocolo IEEE 802.11 y realiza pruebas WiFi
+Comment[fr]=Exploite les failles courantes du protocole IEEE 802.11
+Comment[de]=Nutzt gängige Schwachstellen im IEEE-802.11-Protokoll aus
+Comment[it]=Sfrutta le vulnerabilità comuni del protocollo IEEE 802.11
+Icon=mdk3
 StartupNotify=false
 Terminal=true
-TerminalOptions=
 Type=Application
 EOF
 }

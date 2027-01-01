@@ -2,7 +2,7 @@
 
 # Script by www.seguridadwireless.net
 
-SCRIPT_VERSION=20261231
+SCRIPT_VERSION=20270101
 
 ############################################################
 ## Funciones comunes. Su nombre empieza por f_ ##
@@ -107,18 +107,22 @@ install -vDm755 -t "$PKG/usr/bin" src/mdk4 || exit 1
 mkdir -p "$PKG/usr/share/applications/wifislax/Wireless/"
 cat << 'EOF' > "$PKG/usr/share/applications/wifislax/Wireless/mdk4.desktop"
 [Desktop Entry]
-Categories=Wireless
+Categories=Wireless;
 Exec=sh -c "mdk4 --fullhelp;bash"
-GenericName[es_ES]=Herramienta de pruebas de estrés inalámbrico
-GenericName=WLAN penetration tool
-Icon=mdk4
-MimeType=
-Name[es_ES]=Mdk4
 Name=Mdk4
-Path=
+GenericName=WLAN Penetration & Stress Testing Tool
+GenericName[es]=Herramienta de pruebas de estrés inalámbrico
+GenericName[fr]=Outil de test de résistance et d'audit sans fil
+GenericName[de]=WLAN-Penetrations- und Stresstest-Werkzeug
+GenericName[it]=Strumento di penetrazione e stress test wireless
+Comment=Exploit IEEE 802.11 protocol weaknesses and stress test WiFi networks
+Comment[es]=Explota fallos en el protocolo IEEE 802.11 y realiza pruebas de estrés WiFi
+Comment[fr]=Exploite les failles du protocole IEEE 802.11 et teste les réseaux WiFi
+Comment[de]=Nutzt Schwachstellen im IEEE-802.11-Protokoll aus und testet WLANs
+Comment[it]=Sfrutta le vulnerabilità del protocollo IEEE 802.11 e testa reti WiFi
+Icon=mdk4
 StartupNotify=false
 Terminal=true
-TerminalOptions=
 Type=Application
 EOF
 }

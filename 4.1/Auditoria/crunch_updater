@@ -2,7 +2,7 @@
 
 # Script by www.seguridadwireless.net
 
-SCRIPT_VERSION=20261231
+SCRIPT_VERSION=20270101
 
 ############################################################
 ## Funciones comunes. Su nombre empieza por f_ ##
@@ -40,16 +40,21 @@ mkdir -p "$PKG/usr/share/applications/wifislax/Diccionarios/"
 cat << 'EOF' > "$PKG/usr/share/applications/wifislax/Diccionarios/crunch.desktop"
 [Desktop Entry]
 Categories=Diccionarios;
-GenericName[es_ES]=Generador De Diccionarios
 GenericName=Wordlist Generator
+GenericName[es]=Generador de diccionarios
+GenericName[fr]=Générateur de listes de mots
+GenericName[de]=Wörterbuch-Generator
+GenericName[it]=Generatore di dizionari
+Comment=Generate custom wordlists from character sets
+Comment[es]=Genera diccionarios personalizados a partir de conjuntos de caracteres
+Comment[fr]=Génère des listes de mots personnalisées à partir de jeux de caractères
+Comment[de]=Erstellt benutzerdefinierte Wortlisten aus Zeichensätzen
+Comment[it]=Genera dizionari personalizzati da set di caratteri
 Exec=sh -c "crunch;bash"
 Icon=Crunch
-MimeType=
 Name=Crunch
-Path=
 StartupNotify=false
 Terminal=true
-TerminalOptions=
 Type=Application
 EOF
 }

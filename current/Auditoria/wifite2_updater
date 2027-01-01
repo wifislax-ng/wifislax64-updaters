@@ -2,7 +2,7 @@
 
 # Script by www.seguridadwireless.net
 
-SCRIPT_VERSION=20261231
+SCRIPT_VERSION=20270101
 
 ############################################################
 ## Funciones comunes. Su nombre empieza por f_ ##
@@ -68,14 +68,21 @@ cat << 'EOF' > "$PKG/usr/share/applications/wifislax/Wireless/wifite2.desktop"
 Categories=Wireless;
 Exec=sh -c "wifite --help;bash"
 Icon=Wifite2
-MimeType=
-Name[es]=Wifite2
 Name=Wifite2
-Path=
+GenericName=Automated Wireless Auditor
+GenericName[es]=Auditor inalámbrico automatizado
+GenericName[fr]=Auditeur sans fil automatisé
+GenericName[de]=Automatisierter WLAN-Auditor
+GenericName[it]=Auditor wireless automatizzato
+Comment=Automated auditing tool for WEP, WPA/WPA2 and WPS networks
+Comment[es]=Herramienta automatizada de auditoría para redes WEP, WPA/WPA2 y WPS
+Comment[fr]=Outil d'audit automatisé pour les réseaux WEP, WPA/WPA2 et WPS
+Comment[de]=Automatisiertes Audit-Werkzeug für WEP-, WPA/WPA2- und WPS-Netzwerke
+Comment[it]=Strumento automatizzato di audit per reti WEP, WPA/WPA2 e WPS
 StartupNotify=false
 Terminal=true
-TerminalOptions=
 Type=Application
+X-KDE-SubstituteUID=false
 EOF
 }
 

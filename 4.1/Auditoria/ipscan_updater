@@ -2,7 +2,7 @@
 
 # Script by www.seguridadwireless.net
 
-SCRIPT_VERSION=20261231
+SCRIPT_VERSION=20270101
 
 ############################################################
 ## Funciones comunes. Su nombre empieza por f_ ##
@@ -47,10 +47,17 @@ chmod 0755 "$PKG/usr/bin/$PRGNAM"
 mkdir -p "$PKG/usr/share/applications/wifislax/Redes/"
 cat << 'EOF' > "$PKG/usr/share/applications/wifislax/Redes/ipscan.desktop"
 [Desktop Entry]
-Encoding=UTF-8
 Name=Angry IP Scanner
+GenericName=Network Scanner
+GenericName[es]=Escáner de red
+GenericName[fr]=Scanner réseau
+GenericName[de]=Netzwerk-Scanner
+GenericName[it]=Scanner di rete
 Comment=Fast and friendly network scanner
-GenericName=Fast and friendly network scanner
+Comment[es]=Escáner de redes rápido y sencillo
+Comment[fr]=Scanner réseau rapide et convivial
+Comment[de]=Schneller und benutzerfreundlicher Netzwerk-Scanner
+Comment[it]=Scanner di rete veloce e intuitivo
 Exec=ipscan
 Terminal=false
 Type=Application

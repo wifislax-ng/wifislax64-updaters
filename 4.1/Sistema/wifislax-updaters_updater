@@ -2,7 +2,7 @@
 
 # Script for www.seguridadwireless.net by vk496 (Optimizado POSIX)
 
-SCRIPT_VERSION=20261230
+SCRIPT_VERSION=20270101
 
 ############################################################
 ## Funciones comunes. Su nombre empieza por f_             ##
@@ -88,16 +88,14 @@ _F_crear_desktop() {
 Categories=$_fcd_cats
 Comment=Updater/Installer
 Comment[es]=Actualizador/Instalador
-Comment[it]=Aggiornamento/Installazione
 Comment[fr]=Programme de mise à jour/installateur
-Comment[ge]=Updater/Installer
+Comment[de]=Aktualisierer/Installationsprogramm
+Comment[it]=Aggiornamento/Installazione
 Exec=sh -c '"/opt/wifislax-updaters/$_fcd_carpeta/$_fcd_archivo"; exec bash'
 Icon=wifislax-updater
-MimeType=
 Name=$_fcd_prgnam Updater
 Path=/opt/wifislax-updaters/$_fcd_carpeta/
 Terminal=true
-TerminalOptions=
 Type=Application
 EOF
             chmod 644 "$_fcd_dest_dir/$_fcd_prgnam.desktop"

@@ -2,7 +2,7 @@
 
 # Script by www.seguridadwireless.net
 
-SCRIPT_VERSION=20261231
+SCRIPT_VERSION=20270101
 
 ############################################################
 ## Funciones comunes. Su nombre empieza por f_             ##
@@ -142,15 +142,21 @@ cat << 'EOF' > "$PKG/usr/share/applications/wifislax/Diccionarios/john.desktop"
 [Desktop Entry]
 Categories=Diccionarios;
 Exec=sh -c "john -h;bash"
-GenericName=Wordlist Generator
-GenericName[es_ES]=Generador De Diccionarios
+GenericName=Password Cracker & Wordlist Generator
+GenericName[es]=Auditor de contraseñas y generador de diccionarios
+GenericName[fr]=Outil d'audit de mots de passe et générateur de dictionnaires
+GenericName[de]=Passwort-Prüfer und Wörterbuch-Generator
+GenericName[it]=Strumento di audit delle password e generatore di dizionari
+Comment=Fast password cracker and wordlist generator
+Comment[es]=Herramienta rápida de auditoría de contraseñas y generación de diccionarios
+Comment[fr]=Outil rapide de récupération de mots de passe et de génération de listes
+Comment[de]=Schnelles Werkzeug zur Passwort-Wiederherstellung und Wörterbucherstellung
+Comment[it]=Strumento veloce per il recupero di password e generazione di dizionari
 Icon=john
-MimeType=
 Name=John The Ripper
 Path=/root/Diccionarios-WPA
 StartupNotify=false
 Terminal=true
-TerminalOptions=
 Type=Application
 EOF
 }

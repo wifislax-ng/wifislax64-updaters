@@ -2,7 +2,7 @@
 
 # Script by www.seguridadwireless.net
 
-SCRIPT_VERSION=20261230
+SCRIPT_VERSION=20270101
 
 ############################################################
 ## Funciones comunes. Su nombre empieza por f_ ##
@@ -75,15 +75,22 @@ fi
 
 cat << 'EOF' > "$PKG/usr/share/applications/mozilla-firefox.desktop"
 [Desktop Entry]
-Encoding=UTF-8
 Exec=firefox %u
 Icon=firefox
 Type=Application
-Categories=Application;Network;
+Categories=Network;WebBrowser;
 Name=Firefox
-GenericName[es]=Navegador Web
 GenericName=Web Browser
-MimeType=text/html
+GenericName[es]=Navegador web
+GenericName[fr]=Navigateur web
+GenericName[de]=Webbrowser
+GenericName[it]=Browser web
+Comment=Browse the World Wide Web
+Comment[es]=Navega por la red mundial con Mozilla Firefox
+Comment[fr]=Naviguer sur le World Wide Web avec Mozilla Firefox
+Comment[de]=Im World Wide Web mit Mozilla Firefox surfen
+Comment[it]=Naviga nel World Wide Web con Mozilla Firefox
+MimeType=text/html;
 StartupNotify=false
 EOF
 }

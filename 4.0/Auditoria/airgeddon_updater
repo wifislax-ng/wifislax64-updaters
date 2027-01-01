@@ -65,12 +65,19 @@ cat << 'EOF' > "$PKG/usr/share/applications/wifislax/Wireless/airgeddon.desktop"
 Categories=Wireless;
 Exec=sh -c "airgeddon;bash"
 Icon=airgeddon
-MimeType=
-Name[es_ES]=Airgeddon
 Name=Airgeddon
+GenericName=Multi-use Wireless Auditing Script
+GenericName[es]=Script multiuso de auditoría inalámbrica
+GenericName[fr]=Script polyvalent d'audit sans fil
+GenericName[de]=Vielseitiges WLAN-Audit-Skript
+GenericName[it]=Script multiuso per audit wireless
+Comment=Multi-use bash script to audit wireless networks
+Comment[es]=Script multiuso para auditar redes inalámbricas (Evil Twin, WPS, PMKID)
+Comment[fr]=Script bash polyvalent pour auditer les réseaux sans fil
+Comment[de]=Vielseitiges Bash-Skript zum Auditieren drahtloser Netzwerke
+Comment[it]=Script bash multiuso per l'audit delle reti wireless
 StartupNotify=false
 Terminal=true
-TerminalOptions=
 Type=Application
 EOF
 }
