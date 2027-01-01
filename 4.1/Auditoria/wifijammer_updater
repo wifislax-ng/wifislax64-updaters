@@ -2,7 +2,7 @@
 
 # Script by www.seguridadwireless.net
 
-SCRIPT_VERSION=20261230
+SCRIPT_VERSION=20270101
 
 ############################################################
 ## Funciones comunes. Su nombre empieza por f_ ##
@@ -38,6 +38,23 @@ if [ -f setup.py ]; then
 else
 	install -Dm755 "$PRGNAM.py" "$PKG/usr/bin/$PRGNAM" || exit 1
 fi
+
+# Entrada de menú en Wifislax
+mkdir -p "$PKG/usr/share/applications/wifislax/Wireless/"
+cat << 'EOF' > "$PKG/usr/share/applications/wifislax/Wireless/wifijammer.desktop"
+[Desktop Entry]
+Categories=Wireless;
+Exec=sh -c "wifijammer -h;${SHELL:-bash}"
+Icon=wifijammer
+Name=Wifijammer
+GenericName[es]=Desautentica clientes en redes wpa
+GenericName=Deauth wpa clients
+Path=
+StartupNotify=true
+Terminal=true
+TerminalOptions=
+Type=Application
+EOF
 }
 
 # Descripcion del paquete para empaquetado txz
