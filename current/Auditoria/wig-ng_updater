@@ -21,10 +21,11 @@ EXTENSION=tar.gz
 GESTOR=wget
 printf '\033]2;%s_updater\007' "$PRGNAM"
 WEB="https://github.com/6e726d/wig-ng"
-VERSION=$(curl -sL "${WEB}/tags" | sed -n "s|.*/releases/tag/v\?\([0-9][0-9.]*\).*|\1|p" | sort -V | tail -n 1)
+TAG=$(curl -sL "${WEB}/tags" | sed -n "s|.*/releases/tag/\(v\?[0-9][0-9.]*\).*|\1|p" | sort -V | tail -n 1)
+VERSION="${TAG#v}"
 SOURCES="${PRGNAM}-${VERSION}.${EXTENSION}"
 CD="${PRGNAM}-${VERSION}"
-DOWNLOAD="${WEB}/archive/refs/tags/${VERSION}.${EXTENSION}"
+DOWNLOAD="${WEB}/archive/refs/tags/${TAG}.${EXTENSION}"
 }
 
 F_dependencias(){
@@ -32,11 +33,14 @@ DEPENDENCIAS="python3-impacket python3-setproctitle python3-pcapy-ng"
 f_dependencias
 }
 
-# Parcheamos pcapyplus -> pcapy e instalamos el paquete en $PKG
+# Parcheamos pcapyplus -> pcapy en código y pcapy-ng en metadatos e instalamos en $PKG
 F_compilar() {
 printf '\n%sParcheando e instalando %s en PKG ...%s\n' "$VERDE" "$PRGNAM" "$CIERRE"
 
-find . -type f -name '*.py' -exec sed -i 's/pcapyplus/pcapy/g' {} + || return 1
+find . -type f -name '*.py' -exec sed -i 's/pcapyplus/pcapy/g' {} + || exit 1
+
+find . -maxdepth 2 -type f \( -name 'setup.py' -o -name 'setup.cfg' -o -name 'pyproject.toml' -o -name 'requirements*.txt' \) \
+    -exec sed -i -e 's/pcapyplus/pcapy-ng/g' -e "s/'pcapy'/'pcapy-ng'/g" -e 's/"pcapy"/"pcapy-ng"/g' {} + || exit 1
 
 python3 -m pip install \
     --no-deps \
@@ -44,7 +48,7 @@ python3 -m pip install \
     --no-warn-script-location \
     --prefix=/usr \
     --root="$PKG" \
-    . || return 1
+    . || exit 1
 
 # Entrada de menú en Wifislax
 mkdir -p "$PKG/usr/share/applications/wifislax/Wpa_wps"

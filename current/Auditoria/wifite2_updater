@@ -20,11 +20,12 @@ PRGNAM=wifite2
 EXTENSION=tar.gz
 GESTOR=wget
 printf '\033]2;%s_updater\007' "$PRGNAM"
-WEB=https://github.com/kimocoder/$PRGNAM
-VERSION=$(curl -fsSL "$WEB/releases.atom" | sed -nE 's/.*\/releases\/tag\/v?([^"<]+).*/\1/p' | head -n 1)
-SOURCES=$VERSION.$EXTENSION
-CD=$PRGNAM-$VERSION
-DOWNLOAD=$WEB/archive/refs/tags/$SOURCES
+WEB="https://github.com/kimocoder/${PRGNAM}"
+TAG=$(curl -fsSL "${WEB}/releases.atom" | sed -nE 's/.*\/releases\/tag\/(v?[^"<]+).*/\1/p' | head -n 1)
+VERSION="${TAG#v}"
+SOURCES="${TAG}.${EXTENSION}"
+CD="${PRGNAM}-${VERSION}"
+DOWNLOAD="${WEB}/archive/refs/tags/${SOURCES}"
 }
 
 # Comprobar dependencias
@@ -54,12 +55,14 @@ f_dependencias
 # Configuramos y compilamos el código fuente
 F_compilar() {
 printf '\n%sConfigurando ...%s\n' "$VERDE" "$CIERRE"
-sed 's|sbin|bin|g' -i setup.cfg
+sed -i 's|sbin|bin|g' setup.cfg || exit 1
+find . -maxdepth 2 -type f \( -name 'setup.cfg' -o -name 'setup.py' -o -name 'pyproject.toml' -o -name 'requirements*.txt' \) \
+    -exec sed -i -E 's/chardet[[:space:]]*[<>=!~]+[[:space:]]*[0-9][^"''' ,;\]]*/chardet/g' {} + || exit 1
 
 printf '\n%sCompilando ...%s\n' "$VERDE" "$CIERRE"
-python -m build --wheel --no-isolation
-python -m installer --destdir=$PKG dist/*.whl
-install -Dm 644 wordlists/wordlist-probable.txt -t $PKG/usr/share/dict/
+python3 -m build --wheel --no-isolation || exit 1
+python3 -m installer --destdir="$PKG" dist/*.whl || exit 1
+install -Dm 644 wordlists/wordlist-probable.txt -t "$PKG/usr/share/dict/" || exit 1
 
 # Entrada de menú en Wifislax
 mkdir -p "$PKG/usr/share/applications/wifislax/Wireless/"
@@ -78,7 +81,7 @@ Comment=Automated auditing tool for WEP, WPA/WPA2 and WPS networks
 Comment[es]=Herramienta automatizada de auditoría para redes WEP, WPA/WPA2 y WPS
 Comment[fr]=Outil d'audit automatisé pour les réseaux WEP, WPA/WPA2 et WPS
 Comment[de]=Automatisiertes Audit-Werkzeug für WEP-, WPA/WPA2- und WPS-Netzwerke
-Comment[it]=Strumento automatizzato di audit per reti WEP, WPA/WPA2 e WPS
+Comment[it]=Strumento di audit automatizzato per reti WEP, WPA/WPA2 e WPS
 StartupNotify=false
 Terminal=true
 Type=Application
