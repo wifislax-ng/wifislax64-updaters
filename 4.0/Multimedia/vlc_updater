@@ -2,7 +2,7 @@
 
 # Script by www.seguridadwireless.net
 
-SCRIPT_VERSION=20261230
+SCRIPT_VERSION=20270102
 SUBCATEGORIA="Reproductores multimedia"
 
 ############################################################
@@ -83,11 +83,16 @@ patch -p0 < ./patches/patch_vlc_cache_gen.patch || exit 1
 # Fix gst-plugins-base 1.28.1
 [ -f modules/codec/gstreamer/gstvlcvideopool.h ] && sed -i 's/gstvideopool.h/video.h/' modules/codec/gstreamer/gstvlcvideopool.h
 
+# Evitar que pkg-config detecte Qt5 para forzar la detección de Qt6
+sed -i 's/Qt5Core/Qt5Core_DISABLED/g' configure.ac
+
 autoreconf -fiv || exit 1
 
 printf '\n%sConfigurando %s ...%s\n' "$CYAN" "$PRGNAM" "$CIERRE"
 sleep 1
 
+PATH="/usr/lib${LIBDIRSUFFIX}/qt6/bin:$PATH" \
+QMAKE6="qmake6" \
 CFLAGS="$SLKCFLAGS" \
 CXXFLAGS="$SLKCFLAGS" \
 ./configure \
@@ -160,7 +165,7 @@ CXXFLAGS="$SLKCFLAGS" \
     --enable-postproc \
     --enable-projectm \
     --enable-pulse \
-    --enable-qt=5 \
+    --enable-qt \
     --enable-realrtsp \
     --enable-run-as-root \
     --enable-samplerate \
